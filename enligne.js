@@ -3,7 +3,7 @@ const net = (v, a, b, d = 0) => { v = +v; return Number.isFinite(v) ? Math.min(b
 const texte = v => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>]/g, '').trim().slice(0, 18) || 'Coureur';
 export const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[v % 24]).join('');
 // tout ce qui arrive des autres joueurs est borné avant d'entrer dans le jeu
-export function lire(o) { if (!o || typeof o !== 'object') return null; return { nom: texte(o.n), m: String(o.m || '').slice(0, 12), s: net(o.s, 0, 30000), lat: net(o.l, -3.2, 3.2), v: net(o.v, 0, 25), P: net(o.w, 0, 2500), cad: net(o.c, 0, 200), pose: net(o.p, 0, 3) | 0, maillot: net(o.j, 0, 31) | 0, femme: !!o.f, etat: net(o.e, 0, 3) | 0, t: net(o.t, 0, 1e6), top: net(o.g, 0, 1e9) | 0, compte: net(o.k, -1, 20, -1) }; }
+export function lire(o) { if (!o || typeof o !== 'object') return null; return { nom: texte(o.n), m: String(o.m || '').slice(0, 12), d: String(o.d || '').slice(0, 12), s: net(o.s, 0, 60000), lat: net(o.l, -3.2, 3.2), v: net(o.v, 0, 25), P: net(o.w, 0, 2500), cad: net(o.c, 0, 200), pose: net(o.p, 0, 3) | 0, maillot: net(o.j, 0, 31) | 0, femme: !!o.f, etat: net(o.e, 0, 3) | 0, t: net(o.t, 0, 1e6), top: net(o.g, 0, 1e9) | 0, compte: net(o.k, -1, 20, -1) }; }
 
 export class Salon extends EventTarget {
   static serveur = undefined; // options PeerJS, pour passer par son propre serveur de mise en relation : { host, port, path, secure }
@@ -31,10 +31,10 @@ export class Salon extends EventTarget {
   }
   // état du joueur : huit fois par seconde suffisent, les autres écrans prolongent le mouvement
   envoyer(e) {
-    const t = performance.now(); if (!this.code || t - this.dernier < 120) return; this.dernier = t; const r = (v, k = 100) => Math.round(v * k) / k, o = { n: texte(e.nom), m: e.m, s: r(e.s), l: r(e.lat), v: r(e.v), w: Math.round(e.P), c: Math.round(e.cad), p: e.pose, j: e.maillot, f: e.femme ? 1 : 0, e: e.etat, t: r(e.t, 10), g: e.top, k: e.compte };
+    const t = performance.now(); if (!this.code || t - this.dernier < 120) return; this.dernier = t; const r = (v, k = 100) => Math.round(v * k) / k, o = { n: texte(e.nom), m: e.m, d: e.d, s: r(e.s), l: r(e.lat), v: r(e.v), w: Math.round(e.P), c: Math.round(e.cad), p: e.pose, j: e.maillot, f: e.femme ? 1 : 0, e: e.etat, t: r(e.t, 10), g: e.top, k: e.compte };
     if (this.type === 'artefact') this.r.presence(o).catch(() => {}); else if (this.hote) { for (const c of this.liens.values()) if (c.open) c.send(Object.assign({ hote: o }, this.table(c.peer))); } else if (this.c?.open) this.c.send(o);
     if (this.type === 'direct' && this.hote) for (const [id, j] of this.joueurs) if (t - j.vu > 9000) this.parti(id);
   }
-  table(sauf) { const o = {}; for (const [id, j] of this.joueurs) if (id !== sauf) o[id] = { n: j.nom, m: j.m, s: j.s, l: j.lat, v: j.v, w: j.P, c: j.cad, p: j.pose, j: j.maillot, f: j.femme ? 1 : 0, e: j.etat, t: j.t, g: j.top, k: j.compte }; return o; }
+  table(sauf) { const o = {}; for (const [id, j] of this.joueurs) if (id !== sauf) o[id] = { n: j.nom, m: j.m, d: j.d, s: j.s, l: j.lat, v: j.v, w: j.P, c: j.cad, p: j.pose, j: j.maillot, f: j.femme ? 1 : 0, e: j.etat, t: j.t, g: j.top, k: j.compte }; return o; }
   async quitter() { const { r, p, fin } = this; this.code = null; this.joueurs.clear(); fin?.(); this.r = this.p = this.c = this.fin = null; try { await r?.leave(); } catch { /* déjà parti */ } p?.destroy(); }
 }
