@@ -1,0 +1,26 @@
+Éléments ajoutés pour la version avec cyclistes, public et jeu en ligne
+
+- Cyclistes (homme et femme) et vélo de route : jeu libre « On Your Left », github.com/openzigs/onyourleft, modèles CC0 1.0 (corps issus de MakeHuman). Poses et pédalage recalculés pour ce jeu.
+- Tenue des coureurs : texture « rider_kit_1024 » du même projet, licence CC BY 4.0 (attribution obligatoire), modifiée : couleurs remplacées, écusson masqué, inscription ajoutée.
+- Spectateurs et leurs animations : Microsoft Rocketbox, github.com/microsoft/Microsoft-Rocketbox, licence MIT, Copyright (c) Microsoft Corporation. Modèles allégés et réunis en un seul fichier.
+- Jeu en ligne hors de claude.ai : PeerJS 1.5.4, licence MIT.
+- Relief et arbres en direct : LiDAR HD, IGN, licence ouverte Etalab 2.0.
+- Bois des totems et des portiques, glissières, barrières et bornes : créés pour ce jeu.
+- Feuilles de hêtre, rameaux de sapin, fougères et plantes fleuries (hetre, sapin, fougere, fleurs) : modélisés et rendus pour ce jeu.
+- Banderoles, oriflammes, fanions, bâches, arche du dernier kilomètre, murets, clôtures, tables, tas de bois et panneaux : créés pour ce jeu.
+- Panneaux « l'Ain à vélo » : d'après le modèle fourni par l'utilisateur, tous droits à leurs propriétaires. Chiffres composés en Lato Black (Łukasz Dziedzic, SIL Open Font License 1.1), réduite aux caractères utiles.
+- Ciel, nuages, lumière et brume : calculés par le code de ce jeu (ciel.js).
+- Vue du sommet : relief IGN (RGE ALTI, LiDAR HD, licence ouverte Etalab 2.0) à moins de 11 km du col ; à l'est du méridien 6° Est, altitudes SRTM à une seconde d'arc (NASA, USGS), vraisemblablement complétées par Viewfinder Panoramas (J. de Ferranti), fichiers N45E006, N45E007, N46E006 et N46E007 repris du dépôt public github.com/danielementary/Alpano. Conditions de réemploi à vérifier avant toute diffusion commerciale. À l'ouest, au nord et au sud au-delà de 11 km, relief prolongé par le calcul. Couleurs du sol, lumière, ciel et nuages : fabriqués pour ce jeu.
+- Carte : relief et routes déjà présents dans le jeu.
+- Musique : deux morceaux originaux, « Objectif 1501 » et « Balade en Bugey », et cinq jingles, composés pour ce jeu. Instruments : banque MuseScore_General (« MS Basic »), licence MIT, Frank Wen (FluidR3, 2000-2002, 2008), Michael Cowgill (FluidR3Mono, 2014-2017), S. Christian Collins (2018-2019), Ethan Winer (temple blocks, 2002), Michael Schorsch (cymbales, 2016).
+- Sonnailles et sifflets : Versilian Community Sample Library, CC0.
+- Public : « cheering and clapping crowd 1 » et « 2 » (AlaskaRobotics), « Clapping, Medium Audience » (issalcake), « applause 29.1.11 » (toiletrolltube). Oiseaux : « bird chirps » et « bird chirps4 » (keweldog), « Song thrush » (urupin). Cloches : « Church Bells of Saint Jacob » (TrygveN). Vache : « Cow mooing in south of France » (felix.blume). Enregistrements Freesound déclarés CC0, extraits par le corpus ESC-50 de Karol J. Piczak.
+- Vent, pneus, roue libre, changement de vitesse, souffle : fabriqués par le code de ce jeu.
+- Logos Ain, Saveurs de l'Ain et Département de l'Ain : fournis par l'utilisateur, tous droits à leurs propriétaires.
+
+Licence MIT
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Inscriptions peintes sur la route (inscriptions.js) : lettres dessinées pour ce jeu, prénoms inventés ; logo « l'Ain, l'art du vrai » fourni par l'utilisateur.

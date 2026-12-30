@@ -1,0 +1,7 @@
+Objectif 1501, version autonome
+
+Mise en ligne : dépose le contenu de ce dossier sur un hébergement web, en gardant l'arborescence. index.html est la page du jeu. Le site doit être en https (obligatoire pour le home trainer Bluetooth et le mode en ligne). Ouvrir index.html par un double-clic sur l'ordinateur ne marche pas.
+
+Joueurs : aucun compte, aucune installation. Les réglages et les records restent dans le navigateur de chacun.
+
+Mode en ligne : un joueur crée un salon et donne le code. Les navigateurs se relient directement entre eux ; le service public gratuit de PeerJS (0.peerjs.com) sert seulement à les mettre en relation. Certains réseaux d'entreprise bloquent ce type de liaison. Pour utiliser ton propre serveur PeerJS, renseigne « static serveur » dans enligne.js.

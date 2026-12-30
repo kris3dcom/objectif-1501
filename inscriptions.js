@@ -1,0 +1,52 @@
+// Inscriptions peintes sur la chaussée : prénoms des coureurs, encouragements, logo de l'Ain.
+// Les lettres sont tracées au pinceau, trait par trait ; la matière de la route se charge ensuite de les user.
+import * as THREE from 'three';
+
+export const PRENOMS = ['Léa', 'Karim', 'Baptiste', 'Inès', 'Marius', 'Chloé', 'Tom', 'Nadia', 'Émile', 'Jeanne', 'Hugo', 'Awa', 'Louis', 'Zoé', 'Matteo', 'Clara'];
+const COL = 5, LIG = 8, LC = 400, HC = 256, LARGE = 4.2, PAS = 4; // une case de l'atlas couvre 4,20 m de large sur 4 m de long : lettres étirées, lisibles depuis la selle
+const BLANC = '#f4f2ea', JAUNE = '#ffd21f', TEAL = '#23a79f', ROUGE = '#e23b34';
+const MOTS = [['ALLEZ'], ['VAS-Y', JAUNE], ['♥', ROUGE], ['COURAGE'], ['ON LÂCHE'], ['RIEN !'], ['TOUT', JAUNE], ['À DROITE', JAUNE], ['HOP HOP'], ['HOP !'], ['GRAND', TEAL], ['COLOMBIER', TEAL], ['ENCORE'], ['SOURIS !'], ['À BLOC !', JAUNE], ['BRAVO'], ['ÇA GRIMPE'], ['TIENS BON'], ['BUGEY', TEAL], ['DERNIER', JAUNE], ['KM', JAUNE]];
+const LOGO = 0, NOMS = 2, MOI = NOMS + 16, MOT = MOI + 1, mot = t => MOT + MOTS.findIndex(m => m[0] === t); // cases rangées colonne par colonne
+const PHRASES = [['ON LÂCHE', 'RIEN !'], ['TOUT', 'À DROITE'], ['HOP HOP', 'HOP !'], ['GRAND', 'COLOMBIER'], ['ENCORE', 'ALLEZ'], ['SOURIS !'], ['À BLOC !'], ['BRAVO', '♥'], ['ÇA GRIMPE'], ['TIENS BON'], ['ALLEZ', 'ALLEZ', 'ALLEZ'], ['BUGEY', '♥'], ['COURAGE']].map(p => p.map(mot));
+const hasard = g => () => { g |= 0; g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* ---------------------------------------------------------------- où peindre */
+const plans = new Map();
+function plan(m, arches) { // toujours le même pour une montée ; plus serré à l'approche du col et des sprints
+  if (plans.has(m.id)) return plans.get(m.id); const r = hasard(Math.round(m.L) * 31 + 7), L = [], pris = arches.map(a => a.s), pose = (s, k, u = r()) => { s = Math.round(s); const l = k.length * PAS; if (s < 25 || s + l > m.L - 9 || pris.some(p => p > s - 9 && p < s + l + 9) || L.some(i => s < i.s + i.k.length * PAS + 7 && s + l + 7 > i.s)) return false; L.push({ s, k, u }); return true; };
+  pose(m.L - 984, [mot('DERNIER'), mot('KM')], .2); for (let s = 420; s < m.L - 500; s += 780 + r() * 260) for (let e = 0; e < 60 && !pose(s + e, [LOGO, LOGO + 1], .1); e += 10); pose(m.L - 46, [LOGO, LOGO + 1], .05);
+  const ordre = Array.from({ length: 16 }, (_, i) => NOMS + i).sort(() => r() - .5), dits = PHRASES.map((_, i) => i).sort(() => r() - .5); let n = 0, p = 0, t = 0, der = 0;
+  for (let s = 45; s < m.L - 10;) { const x = r(), nom = t % 5 === 1 ? MOI : ordre[n++ % 16]; let k = x < .62 || t % 5 === 1 ? [[mot('ALLEZ'), nom], [mot('VAS-Y'), nom], [nom, mot('♥')], [nom], [mot('COURAGE'), nom], [mot('ALLEZ'), nom, mot('♥')]][(der = (der + 1 + (r() * 4 | 0)) % 6)] : PHRASES[dits[p++ % dits.length]]; pose(s, k); t++;
+    const reste = m.L - s, fete = arches.some(a => a.s > s && a.s - s < 260); s += k.length * PAS + (reste < 1000 ? 16 + r() * 22 : fete ? 18 + r() * 30 : reste < 3000 ? 45 + r() * 60 : 85 + r() * 120); }
+  L.sort((a, b) => a.s - b.s); plans.set(m.id, L); return L;
+}
+// zones de peinture entre deux abscisses : [début, fin, colonne + 1, v bas, v haut, usure]. Le premier mot est le plus loin : on lit de haut en bas
+export function zones(m, arches, a, b) { const Z = []; for (const i of plan(m, arches)) { const n = i.k.length; if (i.s > b || i.s + n * PAS < a) continue; i.k.forEach((c, j) => { const s = i.s + (n - 1 - j) * PAS, l = c % LIG; Z.push([s, s + PAS, (c / LIG | 0) + 1, 1 - (l + 1) / LIG, 1 - l / LIG, i.u]); }); } return Z.sort((p, q) => p[0] - q[0]); }
+
+/* ---------------------------------------------------------------- lettres au pinceau (grille de 4 sur 6, ~ : trait courbe) */
+const O = '~2 6 .6 5.2 0 3 .6 .8 2 0 3.4 .8 4 3 3.4 5.2 2 6 1.3 5.8', G = {
+  A: '0 0 2 6 4 0|.7 2 3.3 2', B: '0 0 0 6|~0 6 2.4 5.9 3.4 4.7 2.4 3.3 0 3.2|~0 3.2 2.9 3.1 4 1.6 2.7 .1 0 0', C: '~3.9 4.9 2.6 6 .8 5.3 0 3 .8 .7 2.6 0 3.9 1.1', D: '0 0 0 6|~0 6 2.4 5.6 4 3 2.4 .4 0 0', E: '3.6 6 0 6 0 0 3.6 0|0 3.1 3 3.1', F: '3.6 6 0 6 0 0|0 3.1 3 3.1', G: '~3.9 4.9 2.5 6 .7 5.3 0 3 .8 .6 2.6 0 3.9 .9|3.9 .7 3.9 2.7 2.3 2.7', H: '0 0 0 6|3.8 0 3.8 6|0 3 3.8 3', I: '0 0 0 6', J: '~3 6 3 1.7 2.1 .1 .7 .2 0 1.4', K: '0 0 0 6|3.7 6 0 2.4|1.2 3.5 3.9 0', L: '0 6 0 0 3.5 0', M: '0 0 .3 6 2.4 2 4.5 6 4.8 0', N: '0 0 0 6 3.8 0 3.8 6', O,
+  P: '0 0 0 6|~0 6 2.6 5.9 3.8 4.4 2.6 2.9 0 2.8', Q: O + '|2.4 1.7 4.2 -.4', R: '0 0 0 6|~0 6 2.6 5.9 3.7 4.5 2.6 3 0 2.9|1.6 2.9 3.9 0', S: '~3.7 5 2.2 6 .5 5.3 .4 3.9 2 3.1 3.6 2.2 3.5 .7 1.9 0 0 .9', T: '0 6 4 6|2 6 2 0', U: '~0 6 0 1.9 .8 .3 2 0 3.2 .3 4 1.9 4 6', V: '0 6 2 0 4 6', W: '0 6 1.2 0 2.7 4.4 4.2 0 5.4 6', X: '0 6 4 0|4 6 0 0', Y: '0 6 2 3 4 6|2 3 2 0', Z: '0 6 3.8 6 0 0 3.9 0',
+  0: O, 1: '.0 4.6 1.6 6 1.6 0', 2: '~.1 4.7 1.4 6 3.2 5.5 3.5 4 2 2 0 0|0 0 3.8 0', 3: '~.1 5.2 1.8 6 3.4 4.8 1.6 3.2 3.7 1.7 2 0 0 .8', 4: '2.8 0 2.8 6 0 1.8 4 1.8', 5: '3.5 6 .4 6 .2 3.4|~.2 3.4 2.4 3.6 3.7 1.9 2.2 0 0 .6', 6: '~3.2 5.7 1.2 4.6 0 2 1.8 0 3.7 1.7 2 3.4 .2 2.2', 7: '0 6 3.8 6 1.3 0', 8: '~2 3.2 .3 4.6 2 6 3.7 4.6 2 3.2 0 1.5 2 0 4 1.5 2 3.2', 9: '~3.6 4 1.8 2.6 .1 4.3 2 6 3.7 4.2 2.8 1.4 .8 .1',
+  '-': '0 2.9 2 2.9', "'": '.3 6.2 0 4.6', '!': '.2 6 .2 1.9|.2 .3 .2 0', '.': '.1 .3 .1 0', '♥': '~2.5 .1 .7 2 -.1 4 .6 5.6 1.8 5.6 2.5 4.3 3.2 5.6 4.4 5.6 5.1 4 4.3 2 2.5 .1|~2.5 1.4 1.3 2.8 .8 4.2 1.4 4.6 2.2 3.3|~2.5 1.4 3.7 2.8 4.2 4.2 3.6 4.6 2.8 3.3|2.5 1.6 2.5 3.4' }, ACC = { '\u0301': '-.5 6.9 .7 7.7', '\u0300': '-.7 7.7 .5 6.9', '\u0302': '-1 6.9 0 7.7 1 6.9', '\u0308': '-.8 7.2 -.7 7.4|.7 7.2 .8 7.4', '\u0327': '~0 0 .4 -.6 -.5 -1' };
+const traits = t => t.split('|').map(s => { const c = s[0] === '~', v = s.slice(c).trim().split(/\s+/).map(Number), P = []; for (let i = 0; i < v.length; i += 2) P.push([v[i], v[i + 1]]); if (!c) return P; const R = [], q = i => P[Math.max(0, Math.min(P.length - 1, i))]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 7; k++) { const u = k / 7, [a, b, d, e] = [q(i - 1), q(i), q(i + 1), q(i + 2)]; R.push([0, 1].map(j => .5 * (2 * b[j] + (d[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * u * u + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * u * u * u))); } R.push(P[P.length - 1]); return R; });
+function compose(t) { const L = []; let x = 0; for (const c of t.normalize('NFD').toUpperCase().slice(0, 40)) { if (ACC[c] && L.length) { const l = L[L.length - 1]; L.push({ x: l.x + l.w / 2 - .0, w: l.w, acc: 1, t: traits(ACC[c]) }); L[L.length - 1].x = (l.acc ? l.c : l.x + l.w / 2); L[L.length - 1].c = L[L.length - 1].x; continue; } if (c === ' ') { x += 2; continue; } if (!G[c]) continue; const T = traits(G[c]), w = Math.max(.1, ...T.flat().map(p => p[0])); L.push({ x, w, t: T }); x += w + 1.75; } return [L, Math.max(.1, x - 1.75)]; }
+
+/* ---------------------------------------------------------------- l'atlas */
+let c2, tex, logo, faits = [];
+function pinceau(x, texte, coul, g) {
+  const [L, w] = compose(texte), r = hasard(g * 977 + 13), W = LC - 52, ey = 25, ex = Math.min(W / w, 24), ep = Math.max(11.5, Math.min(27, ex * 1.02)), x0 = (LC - w * ex) / 2, y0 = HC - 40; // y0 : pied des lettres
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const l of L) { const dy = (r() - .5) * 9, pe = (r() - .5) * .05, ec = 1 + (r() - .5) * .07; for (const t of l.t) { const tr = t.length > 6 ? .5 : 2.2, P = t.map(([a, b]) => { const X = l.x + a, Y = b * ec; return [x0 + X * ex + Y * ey * pe + (r() - .5) * tr, y0 - Y * ey + dy + (r() - .5) * tr]; }), ligne = (o, u) => { x.beginPath(); P.forEach(([a, b], i) => { const [p, q] = [P[Math.max(0, i - 1)], P[Math.min(P.length - 1, i + 1)]], n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, X = a - (q[1] - p[1]) / n * o, Y = b + (q[0] - p[0]) / n * o; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.lineWidth = u; x.stroke(); };
+      x.strokeStyle = coul; ligne(0, ep * (.92 + r() * .16)); ligne((r() - .5) * 4, ep * .8); if (r() < .3) { const [a, b] = P[P.length - 1]; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (r() - .5) * 5, b + 8 + r() * 12); x.lineWidth = 3; x.stroke(); }
+      x.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 5; k++) { x.globalAlpha = .55 + r() * .4; x.setLineDash([12 + r() * 40, 20 + r() * 70]); x.lineDashOffset = r() * 90; ligne((r() - .5) * ep * .9, 1.2 + r() * 1.8); } x.setLineDash([]); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; } }
+}
+function peindre(k, texte, coul) { if (faits[k] === texte) return false; faits[k] = texte; const x = c2; x.save(); x.beginPath(); x.rect((k / LIG | 0) * LC, k % LIG * HC, LC, HC); x.clip(); x.translate((k / LIG | 0) * LC, k % LIG * HC); x.clearRect(0, 0, LC, HC); pinceau(x, texte, coul, k); x.restore(); return true; }
+function poseLogo() { const x = c2, H = HC * 2, l = 312, h = l * logo.height / logo.width * 1.34, r = hasard(5), X = (LC - l) / 2, Y = (H - h) / 2; x.clearRect(0, 0, LC, H); x.fillStyle = BLANC; x.beginPath(); const M = 24, B = [[X - M, Y - M], [X + l + M, Y - M], [X + l + M, Y + h + M], [X - M, Y + h + M]]; B.forEach((p, i) => { const q = B[(i + 1) % 4]; for (let k = 0; k < 24; k++) { const a = p[0] + (q[0] - p[0]) * k / 24 + (r() - .5) * 5, b = p[1] + (q[1] - p[1]) * k / 24 + (r() - .5) * 5; i || k ? x.lineTo(a, b) : x.moveTo(a, b); } }); x.fill(); x.drawImage(logo, X, Y, l, h); }
+// noms : à la place des prénoms du peloton (amis d'un salon) ; moi : nom du joueur
+export function inscrire(moi, noms = []) { if (!c2) return; let n = 0; const net = s => String(s || '').trim().slice(0, 18); for (let i = 0; i < 16; i++) n += peindre(NOMS + i, net(noms.length ? noms[i % noms.length] : '') || PRENOMS[i], [BLANC, BLANC, JAUNE, BLANC, TEAL][i % 5]); n += peindre(MOI, net(moi) || 'Champion', JAUNE); if (n) tex.needsUpdate = true; }
+export function atlas(dossier, aniso) {
+  const c = document.createElement('canvas'); c.width = COL * LC; c.height = LIG * HC; c2 = c.getContext('2d'); tex = new THREE.CanvasTexture(c); tex.anisotropy = aniso; tex.premultiplyAlpha = true; MOTS.forEach((m, i) => peindre(MOT + i, m[0], m[1] || BLANC)); inscrire('');
+  new THREE.ImageLoader().loadAsync(dossier + 'logo_ain.webp').then(i => { logo = i; poseLogo(); tex.needsUpdate = true; }).catch(() => console.warn('logo_ain.webp manquant : pas de logo peint sur la route')); return tex;
+}
+export const PEINTURE = { COL, LARGE };

@@ -1,0 +1,7 @@
+Sources des éléments visuels
+- Troncs, fougères, rochers, sols, branches : scène « Pine Forest », Poly Haven (CC0), version glTF du dépôt BabylonJS/Assets.
+- Bitume : « Asphalt 02 », Rob Tuytel, Poly Haven (CC0).
+- Ciel et vallée : « Harties Cliff View », Dimitrios Savva et Jarod Guest, Poly Haven (CC0).
+- Structure des feuillus : EZ-Tree, Daniel Greenheck (licence MIT) ; écorce retouchée d'après TextureCan.
+- Moteur : Three.js 0.187 (licence MIT).
+- Rameaux, herbe, route, relief, atmosphère : créés pour ce jeu.
