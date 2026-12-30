@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { creerDecor } from './decor.js';
+import { creerStele, LIEU } from './stele.js';
 
 const pi = Math.PI, borne = (x, a, b) => Math.min(b, Math.max(a, x)), liss = (a, b, x) => { x = borne((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const h1 = n => { let h = Math.imul(n | 0, 374761393); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -79,6 +80,7 @@ export async function creerBord({ U, habille, greffer, rocher, roche, dossier = 
   { const u = gBar.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .5 + .3, .4); }
   const gBidon = new THREE.LatheGeometry([[0, 0], [.036, 0], [.037, .02], [.037, .095], [.033, .105], [.037, .115], [.037, .15], [.024, .168], [.024, .178], [.011, .182], [.011, .205], [0, .207]].map(p => new THREE.Vector2(...p)), 18), mBidon = habille(new THREE.MeshStandardMaterial({ color: '#e8b51c', roughness: .42 }), U, {}); mBidon.name = 'bidon';
 
+  const poserStele = { f: null };
   const ID = g => { if (!g.attributes.iD) g.setAttribute('iD', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; }; [gMats, gPoutre].forEach(ID);
   const mOmbre = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
   const lot = (g, m, L) => { const o = new THREE.InstancedMesh(g, m, Math.max(1, L.length)); L.forEach((M, i) => o.setMatrixAt(i, M)); o.count = L.length; o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; return o; };
@@ -123,13 +125,17 @@ export async function creerBord({ U, habille, greffer, rocher, roche, dossier = 
       if (L.length) { const a = lot(gPoteauVelo, mPoteauVelo, L), d = lot(gDosVelo, mAcier, L); G.add(a, d); jette(a); jette(d); }
       const kc = Math.round(m.L - 6 - s0); if (kc > 4 && kc < n - 4) { const p = pts[kc], M = mat(p, 1, 3.95, sol(p, 1, 3.95), Math.atan2(-p.tx, -p.tz) - .22).clone(); for (const x of [new THREE.Mesh(gPanCol, mPanCol), new THREE.Mesh(gPoteauCol, mAcier)]) { M.decompose(x.position, x.quaternion, x.scale); x.receiveShadow = true; G.add(x); jette(x); } } yield; }
 
+    // la stèle du col, devant laquelle on ne met ni barrière ni public
+    const St = W.stele; let sSt = -1e9, cSt = 0; if (St) { let d0 = 1e9; pts.forEach((p, i) => { const d = Math.hypot(p.x - St.x, p.z - St.z); if (d < d0) { d0 = d; sSt = s0 + i; cSt = Math.sign(-p.tz * (St.x - p.x) + p.tx * (St.z - p.z)); } }); poserStele.f ??= creerStele({ U, habille, logo: logos[0], rocher, lot }); poserStele.f(G, jette, hauteur, W.distance, St.x, St.z, St.cap); yield; }
+    const degage = (s, c, r) => c === cSt && Math.abs(s - sSt) < r;
+
     // public : dans les épingles, aux portiques, sur les derniers 400 m, et de loin en loin
-    const gens = [], barr = [], place = (s, c, d, num, force) => { const k = Math.round(s - s0); if (k < 2 || k > n - 3) return; const dk = ((m.L - s) % 1000 + 1000) % 1000; if (c > 0 && (dk < 15 || dk > 996)) return; /* personne devant un panneau */ const p = pts[k], y = sol(p, c, d); if (!force && rail[c][k]) d = 2.86; else if (Math.abs(y - p.y) > 1.0 + (d - 3) * .5) return; if (lt.length && Math.abs(((s - 120) % PAS_TOTEM + PAS_TOTEM) % PAS_TOTEM - 0) < 1.6 && d > 4.2) return; const r = q => h1(num * 13 + q); const dd = d + (r(1) - .5) * .35; gens.push({ s, c, x: p.x - p.tz * c * dd, z: p.z + p.tx * c * dd, y: sol(p, c, dd), cap: Math.atan2(p.tz * c, -p.tx * c) + (r(2) - .5) * .7 - c * .35, qui: r(3) * 12 | 0, t0: r(4) * 9, taille: .95 + r(5) * .09, envie: r(6), bidon: 0 }); };
+    const gens = [], barr = [], place = (s, c, d, num, force) => { const k = Math.round(s - s0); if (k < 2 || k > n - 3 || degage(s, c, LIEU.vide)) return; const dk = ((m.L - s) % 1000 + 1000) % 1000; if (c > 0 && (dk < 15 || dk > 996)) return; /* personne devant un panneau */ const p = pts[k], y = sol(p, c, d); if (!force && rail[c][k]) d = 2.86; else if (Math.abs(y - p.y) > 1.0 + (d - 3) * .5) return; if (lt.length && Math.abs(((s - 120) % PAS_TOTEM + PAS_TOTEM) % PAS_TOTEM - 0) < 1.6 && d > 4.2) return; const r = q => h1(num * 13 + q); const dd = d + (r(1) - .5) * .35; gens.push({ s, c, x: p.x - p.tz * c * dd, z: p.z + p.tx * c * dd, y: sol(p, c, dd), cap: Math.atan2(p.tz * c, -p.tx * c) + (r(2) - .5) * .7 - c * .35, qui: r(3) * 12 | 0, t0: r(4) * 9, taille: .95 + r(5) * .09, envie: r(6), bidon: 0 }); };
     const groupe = (s, long, dens, c, num, r2 = 2) => { for (let q = 0; q * .72 < long; q++) for (let j = 0; j < r2; j++) if (h1(num + q * 31 + j * 7) < dens * (j ? .6 : 1)) place(s + q * .72 + h1(num + q * 5 + j) * .5, c, 3.35 + j * .8, num + q * 31 + j * 7); };
     for (let s = Math.ceil(s0 / 10) * 10; s < s0 + n - 20; s += 10) { if (s < 20 || s > m.fin - 40) continue; const g = s / 10 | 0, cb = m.courbure(s - 9), virage = cb > .045; if (Math.abs(m.L - s) < 400) continue; const p = pts[borne(Math.round(s - s0), 0, L)], q = pts[borne(Math.round(s - s0) + 12, 0, L)], ext = (p.tx * q.tz - p.tz * q.tx) > 0 ? -1 : 1; if (virage) groupe(s, 9, .42, ext, g * 977, 2); else if (h1(g * 53) < .085) groupe(s, 2 + h1(g) * 4, .55, h1(g * 3) < .5 ? -1 : 1, g * 977, 1); if (g % 20 === 0) yield; }
     for (const q of portiques) { if (q.s < s0 + 3 || q.s > s0 + n - 20 || q.s > m.L - 380) continue; for (const c of [-1, 1]) groupe(q.s - 9, 18, .5, c, Math.round(q.s) * 91 + c, 2); }
     for (let s = Math.max(Math.ceil(m.L - 400), s0 + 2); s < Math.min(m.L + 14, s0 + n - 3); s += .74) { const g = Math.round(s / .74), pr = liss(400, 60, m.L - s); for (const c of [-1, 1]) for (let j = 0; j < 2; j++) if (h1(g * 17 + c * 5 + j) < .22 + .55 * pr) place(s, c, 3.45 + j * .75, g * 19 + c + j * 5); if (g % 60 === 0) yield; }
-    for (let s = Math.max(m.L - 130, s0 + 4); s < Math.min(m.L + 12, s0 + n - 4); s += 2.26) for (const c of [-1, 1]) { const p = pts[Math.round(s - s0)]; barr.push(mat(p, c, 2.98, sol(p, c, 2.98) - .01, Math.atan2(p.tx, p.tz) + pi / 2)); } if (barr.length) { const b = lot(gBar, mAcier, barr); G.add(b); jette(b); }
+    for (let s = Math.max(m.L - 130, s0 + 4); s < Math.min(m.L + 12, s0 + n - 4); s += 2.26) for (const c of [-1, 1]) { if (degage(s, c, 3.2)) continue; const p = pts[Math.round(s - s0)]; barr.push(mat(p, c, 2.98, sol(p, c, 2.98) - .01, Math.atan2(p.tx, p.tz) + pi / 2)); } if (barr.length) { const b = lot(gBar, mAcier, barr); G.add(b); jette(b); }
     // ravitaillement : un spectateur tend un bidon tous les 700 m environ
     for (let s = Math.ceil(s0 / 700) * 700 + 90; s < s0 + n - 8; s += 700) { if (s < 300 || s > m.L - 200) continue; const c = 1; const k = Math.round(s - s0); if (k < 3) continue; const p = pts[k], d = 2.62; gens.push({ s, c, x: p.x - p.tz * d, z: p.z + p.tx * d, y: sol(p, c, d), cap: Math.atan2(p.tz * c, -p.tx * c) - .5, qui: [6, 0, 9][Math.round(s / 700) % 3], t0: 0, taille: 1, envie: 1, bidon: 1, pris: false }); }
     yield* decor.batir({ G, W, rail, mat, sol, jette, pris, totems: ls, barr, gens });
