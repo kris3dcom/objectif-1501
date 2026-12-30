@@ -1,4 +1,4 @@
-Objectif 1501, version autonome
+Objectif Grand Colombier, version autonome
 
 Mise en ligne : dépose le contenu de ce dossier sur un hébergement web, en gardant l'arborescence. index.html est la page du jeu. Le site doit être en https (obligatoire pour le home trainer Bluetooth et le mode en ligne). Ouvrir index.html par un double-clic sur l'ordinateur ne marche pas.
 
