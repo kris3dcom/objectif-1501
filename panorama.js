@@ -1,5 +1,5 @@
 // Tour du sommet : le Grand Colombier vu du ciel, le Rhône à ses pieds, les Alpes et le mont Blanc derrière.
-// Relief en grille polaire centrée sur le col (IGN près du col, SRTM au loin), sol peint et éclairé d'avance.
+// Relief en grille polaire centrée sur le col (IGN près du col, SRTM complété au loin), sol peint et éclairé d'avance.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLSL, PANO } from './shaders.js';
@@ -29,9 +29,9 @@ vec3 voile(vec3 col,vec3 w){vec3 v=w-cameraPosition;float d=length(v);v/=d;float
 export function creerPanorama({ bruit, impC, impN, tailles, leger, dossier = './assets/' }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 25, 190000); scene.matrixWorldAutoUpdate = true;
   const U = { uS: { value: SOLEIL }, uT: { value: 0 }, uB: { value: bruit } }, P = { scene, camera, pret: false, libre: false, auto: true, az: 268, haut: 0, zoom: 1, erreur: null };
-  let HA, HB, HC; const NA = 1025, RA = 301, NB = 1641, RB = 261, NC = 246, RC = 51;
+  let HA, HB, HC; const NA = 1025, RA = 301, NB = 1641, RB = 261, NC = 491, RC = 131;
   const lire = (g, n, m, u, v) => { u = borne(u, 0, n - 1.001); v = borne(v, 0, m - 1.001); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return ((g[k] * (1 - a) + g[k + 1] * a) * (1 - b) + (g[k + n] * (1 - a) + g[k + n + 1] * a) * b) * .25; };
-  const hauteur = (e, n) => { const r = Math.hypot(e, n), a = ((Math.atan2(e, n) * 180 / pi) + 360) % 360, v = vDe(r); if (v < .585) return lire(HA, NA, RA, uDe(a) * (NA - 1), v / .585 * (RA - 1)); const w = (v - .585) / .415; return a > 12 && a < 176 ? lire(HB, NB, RB, (a - 12) * 10, w * (RB - 1)) : lire(HC, NC, RC, ((a < 12 ? a + 360 : a) - 176) / .8, w * (RC - 1)); };
+  const hauteur = (e, n) => { const r = Math.hypot(e, n), a = ((Math.atan2(e, n) * 180 / pi) + 360) % 360, v = vDe(r); if (v < .585) return lire(HA, NA, RA, uDe(a) * (NA - 1), v / .585 * (RA - 1)); const w = (v - .585) / .415; return a > 12 && a < 176 ? lire(HB, NB, RB, (a - 12) * 10, w * (RB - 1)) : lire(HC, NC, RC, ((a < 12 ? a + 360 : a) - 176) / .4, w * (RC - 1)); };
   P.hauteur = hauteur;
 
   function maille(H, n, m, az, vv, cache) { // sommets, coordonnées de peinture, et triangles visibles depuis le tour du sommet
@@ -77,7 +77,7 @@ export function creerPanorama({ bruit, impC, impN, tailles, leger, dossier = './
 
   P.charge = Promise.all([new GLTFLoader().loadAsync(dossier + 'pano.glb'), tex(leger ? 'pano_sol_m' : 'pano_sol'), tex('pano_masque')]).then(([g, c, m]) => {
     let h; g.scene.traverse(o => { if (o.isMesh) h = o.geometry.attributes._hauteur; }); const t = h.array, a = NA * RA, b = a + NB * RB; HA = t.subarray(0, a); HB = t.subarray(a, b); HC = t.subarray(b); const M = sol(c, m); P.peinture = { c, m }; P.mailles = [];
-    for (const [H, n, r, az, vv, k] of [[HA, NA, RA, i => i === NA - 1 ? 360 : aDe(i / (NA - 1)), j => j / (RA - 1) * .585, false], [HB, NB, RB, i => 12 + i / 10, j => .585 + j / (RB - 1) * .415, true], [HC, NC, RC, i => 176 + i * .8, j => .585 + j / (RC - 1) * .415, false]]) { const o = new THREE.Mesh(maille(H, n, r, az, vv, k), M); o.frustumCulled = false; scene.add(o); P.mailles.push(o.geometry); }
+    for (const [H, n, r, az, vv, k] of [[HA, NA, RA, i => i === NA - 1 ? 360 : aDe(i / (NA - 1)), j => j / (RA - 1) * .585, false], [HB, NB, RB, i => 12 + i / 10, j => .585 + j / (RB - 1) * .415, true], [HC, NC, RC, i => 176 + i * .4, j => .585 + j / (RC - 1) * .415, false]]) { const o = new THREE.Mesh(maille(H, n, r, az, vv, k), M); o.frustumCulled = false; scene.add(o); P.mailles.push(o.geometry); }
     arbres(m); for (const l of P.lieux) if (l.ville || l.site) { l.alt = hauteur(l.e, l.n) + 8; l.p.y = l.alt - chute(Math.hypot(l.e, l.n)); } P.pret = true;
   }).catch(e => { P.erreur = e; console.warn('Vue du sommet indisponible :', e.message); });
 
