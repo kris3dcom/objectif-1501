@@ -24,6 +24,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, .08, 190000);
 
 // ---------------------------------------------------------------- chargement
+// téléphone et tablette : iOS ferme une page qui prend trop de mémoire. Les plus grandes textures ont une version allégée (assets/m)
+const petit = matchMedia('(any-pointer:coarse)').matches && Math.min(screen.width, screen.height) < 1100 && !Q.has('hd');
+if (petit) { const M = new Set('bois bois_nr ecorce fleurs fleurs_n fougere_n foule hetre hetre_n imp_c imp_n pano_masque rock_moss_set_01 rock_moss_set_01_n rock_moss_set_02 rock_moss_set_02_n sapin sapin_n sol0_nr sol1_nr sol2_nr velo_pieces_n velo_pieces_orm'.split(' ')), P = THREE.ImageLoader.prototype, load = P.load; P.load = function (u, ok, av, non) { const q = /^(.*assets\/)((?:modeles\/)?)([\w.]+)\.webp$/.exec(u); return q && (q[2] || M.has(q[3])) ? load.call(this, q[1] + 'm/' + q[2] + q[3] + '.webp', ok, av, () => load.call(this, u, ok, av, non)) : load.call(this, u, ok, av, non); }; }
 const suivi = new THREE.LoadingManager(); suivi.onProgress = (_, n, t) => { const b = document.querySelector('#bar i'); if (b) b.style.width = 100 * n / t + '%'; };
 suivi.onError = u => console.warn('Fichier manquant', u);
 const tl = new THREE.TextureLoader(suivi), aniso = Math.min(8, rendu.capabilities.getMaxAnisotropy());
@@ -100,7 +103,7 @@ const U = {
 // ---------------------------------------------------------------- lumière
 const soleil = new THREE.DirectionalLight(0xffffff, 1); soleil.color.copy(U.uSolCoul.value); soleil.castShadow = true;
 const DEMI = 58; Object.assign(soleil.shadow.camera, { left: -DEMI, right: DEMI, top: DEMI, bottom: -DEMI, near: 5, far: 330 });
-soleil.shadow.mapSize.set(4096, 4096); soleil.shadow.bias = -.0004; soleil.shadow.normalBias = .035; soleil.shadow.radius = 1.6;
+{ const n = petit ? 3072 : 4096, d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); soleil.shadow.mapSize.set(n, n); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; soleil.shadow.map = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, depthTexture: d, generateMipmaps: false }); soleil.shadow.camera.updateProjectionMatrix(); } /* seule la profondeur sert : la couleur, obligatoire, tient sur un octet au lieu de quatre */ soleil.shadow.bias = -.0004; soleil.shadow.normalBias = .035; soleil.shadow.radius = 1.6;
 scene.add(soleil, soleil.target);
 
 const ciel = new THREE.Mesh(new THREE.SphereGeometry(8000, 48, 24), new THREE.ShaderMaterial({
@@ -281,7 +284,7 @@ window.INFO = () => ({ sans: (tout(0), rendu.info.render.triangles), arbres: arb
 $('hud').hidden = false; $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 900);
 if (Q.has('fixe')) { tout(1, true); window.DONE = 1; }
 else {
-  let t0 = performance.now(), moy = 16, cpt = 0, avant = null, gel = 0, haut = Math.min(devicePixelRatio, doigt ? 2 : 1.5); const bas = Math.min(devicePixelRatio, doigt ? .85 : .5), poser = n => { n = borne(n, bas, haut); if (Math.abs(n - qual) < .02) return false; qual = n; taille(); return true; };
+  let t0 = performance.now(), moy = 16, cpt = 0, avant = null, gel = 0, haut = Math.min(devicePixelRatio, doigt ? 1.75 : 1.5); const bas = Math.min(devicePixelRatio, doigt ? .85 : .5), poser = n => { n = borne(n, bas, haut); if (Math.abs(n - qual) < .02) return false; qual = n; taille(); return true; };
   function regler(t) { // la résolution suit la fluidité mesurée ; un essai qui n'apporte rien est annulé
     if (avant) { const { q, m, monte } = avant; avant = null; if (monte && moy > m * 1.12 && moy > 18.5) { haut = Math.max(bas, q); poser(q); return; } if (!monte && moy > m * .93 && moy < 37) { poser(q); gel = t + 45000; return; } } // image plafonnée à 30 par seconde par le téléphone : inutile de perdre en netteté
     if (moy > 24 && !(moy < 37 && t < gel)) { const q = qual; if (poser(qual * .85)) avant = { q, m: moy, monte: false }; else if (!allege) alleger(); }
