@@ -69,7 +69,7 @@ vec2 uvPano(vec2 p){vec2 q=vec2(.283335*p.x+.959022*p.y,.959022*p.x-.283335*p.y)
 vec3 solPano(vec3 w,vec2 u,vec3 e,float d){vec2 x=dFdx(u),y=dFdy(u);vec3 a=pow(lirePano(uPano,u,x,y).rgb,vec3(2.2))*3.35;vec4 k=lirePano(uPanoM,u,x,y);float n=texture2D(uBruit,w.xz*.013).a*.5+texture2D(uBruit,w.xz*.061).a*.5;a*=1.+(n-.5)*.75*smoothstep(3500.,300.,d);
   float g=texture2D(uBruit,w.xz*.021).a*.55+texture2D(uBruit,w.xz*.0071+.3).b*.45;a*=1.+(g-.5)*(.35+.95*k.b)*smoothstep(26000.,6000.,d);
   if(k.r>.18){vec2 o=(texture2D(uBruit,w.xz*.0045+uT*.0011).rg+texture2D(uBruit,w.xz*.013-uT*.0017).ba-1.)*.045*exp(-d*.00004);vec3 r=reflect(e,normalize(vec3(o.x,1.,o.y)));r.y=max(abs(r.y),.02);float f=.04+.96*pow(1.-max(0.,-e.y),5.);
-    vec3 b=mix(vec3(.045,.125,.115),vec3(.075,.19,.165),n)*(.4+.6*k.g);b=mix(b,min(cielPhoto(r),vec3(3.))*vec3(.95,.98,.92),clamp(f*1.5+.12,0.,1.));b+=uSolCoul*.3*pow(max(0.,dot(r,uSoleil)),300.)*k.g;a=mix(a,b,smoothstep(.18,.5,k.r));}return a;}
+    vec3 b=a*mix(1.,1.25,n)+vec3(.004,.015,.016);b=mix(b,min(cielPhoto(r),vec3(3.))*vec3(.95,.98,.92),clamp(f*1.5+.12,0.,1.));b+=uSolCoul*.3*pow(max(0.,dot(r,uSoleil)),300.)*k.g;a=mix(a,b,smoothstep(.18,.5,k.r));}return a;}
 `;
 
 export function habille(m, U, o = {}) { return commun(m, U, '', {}, o); }

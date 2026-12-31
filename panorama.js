@@ -52,12 +52,26 @@ export function creerPanorama({ bruit, impC, impN, tailles, leger, dossier = './
       c+=vec3(1.,.86,.66)*26.*smoothstep(.99988,.99996,k);gl_FragColor=vec4(c,1.);}` })); ciel.frustumCulled = false; ciel.renderOrder = -5; scene.add(ciel);
 
   const tex = (n, srgb) => new Promise((ok, non) => new THREE.TextureLoader().load(dossier + n + '.webp', t => { t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; ok(t); }, undefined, () => non(new Error(n + '.webp introuvable'))));
-  const sol = (c, m) => new THREE.ShaderMaterial({ uniforms: { ...U, c: { value: c }, m: { value: m } }, vertexShader: 'varying vec3 w;varying vec2 v;void main(){w=position;v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-    fragmentShader: AIR + `varying vec3 w;varying vec2 v;uniform sampler2D c,m;
+  const relief = () => { // altitude vue du col, courbure comprise, pour que l'eau reflète les vraies montagnes
+    const l = leger ? 1024 : 2048, h = leger ? 384 : 768, t = new Uint16Array(l * h); for (let j = 0; j < h; j++) { const r = rayon((j + .5) / h), d = chute(r); for (let i = 0; i < l; i++) { const a = aDe((i + .5) / l) * pi / 180; t[j * l + i] = THREE.DataUtils.toHalfFloat(hauteur(r * Math.sin(a), r * Math.cos(a)) - d); } }
+    const x = new THREE.DataTexture(t, l, h, THREE.RedFormat, THREE.HalfFloatType); x.wrapS = THREE.RepeatWrapping; x.minFilter = x.magFilter = THREE.LinearFilter; x.needsUpdate = true; return x; };
+  const sol = (c, m) => new THREE.ShaderMaterial({ defines: { PAS: leger ? 9 : 14, RAI: leger ? '1.86' : '1.52' }, uniforms: { ...U, c: { value: c }, m: { value: m }, uH: { value: relief() } }, vertexShader: 'varying vec3 w;varying vec2 v;void main(){w=position;v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+    fragmentShader: AIR + `varying vec3 w;varying vec2 v;uniform sampler2D c,m,uH;
+      vec2 uvP(vec2 p){float r=length(p),a=mod(degrees(atan(p.x,-p.y))+360.,360.);return vec2((a+1.4*(clamp(a,15.,175.)-15.))/584.,r<30.?r/30.*.012:r<22000.?.012+.573*log(r/30.)/6.597508:.585+.415*(-.62+sqrt(.3844+1.52*(r-22000.)/113000.))/.76);}
       void main(){vec3 a=texture2D(c,v).rgb;a=pow(a,vec3(2.2))*3.;vec4 k=texture2D(m,v);vec3 e=w-cameraPosition;float d=length(e);e/=d;
         float n=texture2D(uB,w.xz*.013).a*.5+texture2D(uB,w.xz*.061).a*.5;a*=1.+(n-.5)*.75*smoothstep(5200.,1200.,d);float g=texture2D(uB,w.xz*.021).a*.55+texture2D(uB,w.xz*.0071+.3).b*.45;a*=1.+(g-.5)*(.35+.95*k.b)*smoothstep(1500.,3000.,d)*smoothstep(30000.,9000.,d);
-        if(k.r>.18){vec2 o=(texture2D(uB,w.xz*.0045+uT*.0011).rg+texture2D(uB,w.xz*.013-uT*.0017).ba-1.)*.045*exp(-d*.00004);vec3 r=reflect(e,normalize(vec3(o.x,1.,o.y)));r.y=abs(r.y);float f=.04+.96*pow(1.-max(0.,-e.y),5.);
-          vec3 b=mix(vec3(.045,.125,.115),vec3(.075,.19,.165),n)*(.4+.6*k.g);b=mix(b,fond(r)*vec3(.95,.98,.92),clamp(f*1.6+.10,0.,1.));b+=vec3(3.4,2.8,2.)*pow(max(0.,dot(r,uS)),260.)*k.g;a=mix(a,b,smoothstep(.18,.5,k.r));}
+        if(k.r>.08){ // eau : fond teinté par la vraie couleur, risées, reflet des montagnes et du ciel, éclats du soleil
+          float ri=texture2D(uB,w.xz*.00021+vec2(uT*.0007,uT*.0004)).r*.6+texture2D(uB,w.xz*.00083-uT*.0011).b*.4;ri=smoothstep(.40,.62,ri);
+          vec2 q=w.xz*mat2(.8,.6,-.6,.8),o=(texture2D(uB,w.xz*.0031+uT*.0021).rg-.5)*.9+(texture2D(uB,q*.0107-uT*.0043).ba-.5)*.8*smoothstep(16000.,3000.,d)+(texture2D(uB,q*.041+uT*.011).rg-.5)*.7*smoothstep(5200.,1500.,d);o*=mix(.010,.040,ri);
+          vec3 N=normalize(vec3(o.x,1.,o.y)),r=reflect(e,N);r.y=max(abs(r.y),.012);r=normalize(r);float cs=max(.0,dot(-e,N)),f=.02+.98*pow(1.-cs,5.);f=mix(f,f*.72+.03,ri);
+          float prof=smoothstep(.46,.97,k.r);vec3 fd=a*mix(vec3(1.42,1.52,1.34),vec3(.70,.90,1.02),prof)*mix(1.,1.14,ri)+vec3(.003,.014,.019);
+          vec3 re=fond(normalize(vec3(r.x,r.y*1.25+.03,r.z)));re=mix(re,re*vec3(.46,.92,1.06),.62);
+          float s=140.,s0=0.,vu=0.;vec3 p;for(int i=0;i<PAS;i++){p=w+r*s;float h=texture2D(uH,uvP(p.xz)).r;if(h>p.y){vu=1.;break;}s0=s;s*=RAI;}
+          if(vu>.5){for(int i=0;i<4;i++){float m2=(s0+s)*.5;p=w+r*m2;if(texture2D(uH,uvP(p.xz)).r>p.y)s=m2;else s0=m2;}vec2 u2=uvP(p.xz);vec3 m3=pow(texture2DLodEXT(c,vec2(u2.x,1.-u2.y),2.+ri*1.5).rgb,vec3(2.2))*3.;float loin=1.-exp(-s/14000.);re=mix(re,mix(m3*.92,re,loin*.75),mix(.94,.62,ri));}
+          vec3 b=mix(fd,re,clamp(f*1.45+.07-.05*ri,0.,.92));
+          float so=max(0.,dot(r,uS));vec2 g2=texture2D(uB,q*.083+uT*.021).rg*texture2D(uB,w.xz*.061-uT*.017).ba;float ec=smoothstep(.30,.52,g2.x+g2.y*.6)*smoothstep(9000.,1200.,d);
+          b+=vec3(3.6,2.8,1.8)*k.g*(pow(so,mix(620.,140.,ri))*1.1+pow(so,18.)*.055*(1.+3.*ri)+pow(so,26.)*ec*1.3);
+          float fr=texture2D(uB,q*.0052+vec2(uT*.0031,-uT*.0013)).a*.55+texture2D(uB,w.xz*.0147-uT*.0037).r*.45;b*=1.+(fr-.5)*mix(.22,.75,ri)*smoothstep(15000.,2500.,d);b+=vec3(.95,.98,1.)*ec*k.g*smoothstep(.55,.80,fr+ri*.16)*.55;a=mix(a,b,smoothstep(.10,.40,k.r));}
         gl_FragColor=vec4(voile(a,w),1.);}` });
 
   function arbres(masque) { // forêt autour du sommet, avec les images d'arbres du jeu
