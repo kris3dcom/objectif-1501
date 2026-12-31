@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 export const PRENOMS = ['Léa', 'Karim', 'Baptiste', 'Inès', 'Marius', 'Chloé', 'Tom', 'Nadia', 'Émile', 'Jeanne', 'Hugo', 'Awa', 'Louis', 'Zoé', 'Matteo', 'Clara'];
 const COL = 5, LIG = 8, LC = 400, HC = 256, LARGE = 4.2, PAS = 4; // une case de l'atlas couvre 4,20 m de large sur 4 m de long : lettres étirées, lisibles depuis la selle
-const BLANC = '#f4f2ea', JAUNE = '#ffd21f', TEAL = '#23a79f', ROUGE = '#e23b34';
+const BLANC = '#f4f2ea', JAUNE = '#ffd21f', TEAL = '#f0702c', ROUGE = '#e23b34';
 const MOTS = [['ALLEZ'], ['VAS-Y', JAUNE], ['♥', ROUGE], ['COURAGE'], ['ON LÂCHE'], ['RIEN !'], ['TOUT', JAUNE], ['À DROITE', JAUNE], ['HOP HOP'], ['HOP !'], ['GRAND', TEAL], ['COLOMBIER', TEAL], ['ENCORE'], ['SOURIS !'], ['À BLOC !', JAUNE], ['BRAVO'], ['ÇA GRIMPE'], ['TIENS BON'], ['BUGEY', TEAL], ['DERNIER', JAUNE], ['KM', JAUNE]];
 const LOGO = 0, NOMS = 2, MOI = NOMS + 16, MOT = MOI + 1, mot = t => MOT + MOTS.findIndex(m => m[0] === t); // cases rangées colonne par colonne
 const PHRASES = [['ON LÂCHE', 'RIEN !'], ['TOUT', 'À DROITE'], ['HOP HOP', 'HOP !'], ['GRAND', 'COLOMBIER'], ['ENCORE', 'ALLEZ'], ['SOURIS !'], ['À BLOC !'], ['BRAVO', '♥'], ['ÇA GRIMPE'], ['TIENS BON'], ['ALLEZ', 'ALLEZ', 'ALLEZ'], ['BUGEY', '♥'], ['COURAGE']].map(p => p.map(mot));

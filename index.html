@@ -11,30 +11,32 @@
 <meta property="og:url" content="https://kris3dcom.github.io/objectif-1501/">
 <meta property="og:image" content="https://kris3dcom.github.io/objectif-1501/apercu.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0d120e">
+<meta name="theme-color" content="#2A120A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="icone.png">
-<link rel="apple-touch-icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="./assets/charte/favicon-32.png">
 <style>
-html,body{margin:0;height:100%;background:#0d120e;color:#f3f1ea;font:16px/1.4 "Barlow",system-ui,sans-serif;overflow:hidden}
+:root{--orange:#E05207;--terre:#8C2D13;--creme:#FCEFD3;--nuit:#2A120A;--craie:#FFFAF0;--sapin:#2F5D43;--lac:#2C5F73;--titre:"OGC Titre",Impact,"Arial Narrow",sans-serif;--compteur:"OGC Compteur",Impact,"Arial Narrow",sans-serif;--etiquette:"OGC Etiquette",Futura,sans-serif;--texte:"OGC Texte",Arial,sans-serif}
+html,body{margin:0;height:100%;background:var(--nuit);color:var(--creme);font:400 16px/1.5 var(--texte);overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#hud{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:20px 24px;pointer-events:none;text-shadow:0 1px 8px #000a}
-#hud dl{display:flex;gap:26px;margin:0}
-#hud dl div{display:flex;flex-direction:column-reverse}
-#hud dt{font-size:14px;opacity:.85}
-#hud dd{margin:0;font-size:34px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
-#hud dd small{font-size:16px;font-weight:500;margin-left:3px}
-#cmd{display:flex;gap:8px;pointer-events:auto}
-button{font:600 16px "Barlow",system-ui,sans-serif;color:#f3f1ea;background:#10160fb8;border:1px solid #f3f1ea55;border-radius:4px;min-width:44px;min-height:44px;padding:0 14px;cursor:pointer}
-button:hover{background:#10160fe8}button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:start;gap:12px;background:#0d120e;padding:24px;transition:opacity .8s}
-#load h1{font-size:34px;line-height:1.05;margin:0;font-weight:600}
-#load p{margin:0;max-width:46ch}
-#bar{width:min(320px,80vw);height:4px;background:#ffffff26}#bar i{display:block;height:100%;width:0;background:#ffd23f}
-@media(max-width:640px){#hud{flex-direction:column;align-items:stretch;padding:14px 16px}#hud dl{justify-content:space-between;gap:8px}#hud dd{font-size:26px}#cmd button{flex:1}}
+button{font:600 16px/1.2 var(--texte);color:var(--creme);background:var(--nuit);border:1px solid var(--creme);border-radius:0;min-width:44px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:#43210f}button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;background:var(--terre);padding:0 max(28px,6vw) max(28px,8vh);transition:opacity .8s;overflow:hidden}
+#load>img{position:absolute;left:max(28px,6vw);top:max(28px,8vh);width:230px;height:auto}
+#load h1{position:relative;font:400 44px/1 var(--titre);letter-spacing:.04em;text-transform:uppercase;margin:0}
+#load h1:empty{display:none}
+#load p{position:relative;margin:0;max-width:46ch;font-weight:600}
+#bar{position:relative;width:min(420px,100%);height:6px;background:#2A120A55}#bar i{display:block;height:100%;width:0;background:var(--creme)}
+.relief{position:absolute;left:0;top:18%;width:100%;height:46%;overflow:visible;fill:none;stroke:#2A120A66;stroke-width:2.6;stroke-linecap:round;pointer-events:none}.relief.vif{stroke:var(--creme);clip-path:inset(-20% 100% -20% 0);transition:clip-path .5s linear}
+@media(max-width:640px){.relief{width:190%;height:40%;top:20%}}
+@media(prefers-reduced-motion:reduce){.relief.vif{transition:none}}
 </style>
+<script>
+/* polices de la charte, chargées en premier ; la page s'affiche sans les attendre */
+for (const [n, f, w] of [['OGC Titre', 'titre', '400'], ['OGC Compteur', 'compteur', '400'], ['OGC Etiquette', 'etiquette', '600'], ['OGC Texte', 'texte', '400 800']]) fetch('./assets/charte/' + f + '.woff2').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new FontFace(n, b, { weight: w }).load()).then(p => document.fonts.add(p)).catch(() => {});
+</script>
 <script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/"}}</script>
 <script>window.RELIEF_EMBARQUE = true; window.PEERJS = new URL("lib/peerjs.js", document.baseURI).href;</script>
 </head>
@@ -43,7 +45,11 @@ button:hover{background:#10160fe8}button:focus-visible{outline:3px solid #ffd23f
   <dl><div><dt>Vitesse</dt><dd><span id="v">0</span><small>km/h</small></dd></div><div><dt>Puissance</dt><dd><span id="w">0</span><small>W</small></dd></div><div><dt>Pente</dt><dd><span id="g">0</span><small>%</small></dd></div><div><dt>Distance</dt><dd><span id="d">0</span><small>m</small></dd></div></dl>
   <div id="cmd"><button id="moins" aria-label="Moins de puissance">− 25 W</button><button id="plus" aria-label="Plus de puissance">+ 25 W</button><button id="pause">Pause</button></div>
 </div>
-<div id="load"><h1>Objectif Grand Colombier</h1><p id="msg">Chargement des arbres et des textures.</p><div id="bar"><i></i></div></div>
+<div id="load"><svg class="relief" viewBox="62 414 900 214" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g id="lignes"><path pathLength="1" d="M64.6 625.3q7.1-1.7 14.2-4.6 7.2-2.8 14.2-6 7.2-3.4 14.3-6.4 7-3 14.2-5.2 7-2 14.2-2.9t14.2-1.4a84 84 0 0 0 28.4-7.8q7.2-3.2 14.2-6 7.2-2.6 14.3-3.6 7-.8 14.2-.3 7 .6 14.2 1 7.1.3 14.2-.7 7.1-1.2 14.2-2.8a282 282 0 0 1 42.7-5.3q7-.2 14.2-.9 7.1-.5 14.2-2l14.2-3 14.2-3.6a525 525 0 0 1 28.5-6.3q7-1 14.2-1.6t14.2-1.6q7.1-1.1 14.2-3.3 7.2-2 14.2-4.2l28.5-8.2a677 677 0 0 1 71-15.3q7.1-1.1 14.3-3.4 7-2.6 14.2-5.6a203 203 0 0 1 14.2-5.2 112 112 0 0 1 28.4-5q7.2-.3 14.2-.8a73 73 0 0 0 14.3-2.5 80 80 0 0 0 14.2-6.2c4.7-2.4 9.4-5 14.2-6.5 4.7-1.6 9.5-2.4 14.2-3.2l14.2-2.6 14.2-2.5 14.3-2.6 14.2-2.5 14.2-2.5q7.1-1.2 14.2-2.8a139 139 0 0 0 28.4-9.6q7.2-3.6 14.2-6.5 7.1-3 14.3-4.4 7-1.2 14.2-2.2t14.2-3.4c4.7-1.8 9.5-4.6 14.2-7a54 54 0 0 1 28.4-6c4.8 0 9.5 0 14.3-1.1q7-1.8 14.2-5t14.2-5.4a32 32 0 0 1 14.2-1.2"/><path pathLength="1" d="M98.5 625.8a178 178 0 0 1 28.5-11.6 158 158 0 0 1 14.2-3.2q7.2-1.1 14.2-2.7 7.2-1.7 14.3-4.3t14.2-5.5q7.2-2.7 14.3-5.2 7-2.4 14.2-3.5t14.2-.6 14.3 1.4q7 .9 14.2.3 7.1-.8 14.2-3.6c4.8-1.8 9.5-4 14.3-5.3q7-1.7 14.2-2 7.1 0 14.2-.4 7.2-.5 14.3-3.1c4.7-1.8 9.4-4.4 14.2-6 5-1.8 9-3.3 14-4.5"/><path pathLength="1" d="M131.5 625.6q7.3-2.3 14.6-4.2 7.4-1.7 14.6-3.8a215 215 0 0 0 29.2-10.3q7.4-3.1 14.7-5.5a83 83 0 0 1 14.6-3.2q7.2-.9 14.6-.1 7.2 1 14.6 2c4.9.5 9.7.7 14.6-.2 4.9-1 9.7-3.3 14.6-5.6q7.4-3.5 14.6-5.6 7.4-1.8 14.6-2c4.9-.1 9.8 0 14.6-.6a48 48 0 0 0 14.7-3.8c4.8-2.1 9.7-5 14.6-7.4a113 113 0 0 1 14.6-6.4q7.2-2.2 14.6-4.2c4.9-1.5 9.7-3.1 14.6-5.7s9-3 14-3.4"/><path pathLength="1" d="M174.5 625.8c4.7-1 9.5-3 14.2-5q7.1-3.2 14.2-6 7.2-2.6 14.2-4.3 7.2-1.7 14.2-1.8c4.8 0 9.5 1 14.2 2 4.8 1 9.5 2 14.3 1.9q7 0 14.2-3c4.7-2 9.4-5.6 14.2-8q7-3.4 14.2-4.3t14.2-.8q7.1.1 14.2-.5c4.7-.6 9.5-1.6 14.2-4 4.7-2.2 9.5-6.2 14.2-9.6q7.1-5 14.2-8.5 7.2-3.3 14.2-5.4c4.8-1.5 9.5-4.2 14.2-4.6l14.2-1.1c4.8-.4 9.5-1.2 14.3-3.3 4.7-2.2 9.4-5.5 14.2-8.2q7-4.2 14.2-6.6 7-2.3 14.2-3.7l14.2-2.8 14.2-2.8q7.1-1.3 14.2-4.3c5-2.2 9-3.7 14-4.7"/><path pathLength="1" d="M209.5 625.7q7-3 14.2-4.6 7-1.5 14.1-1.1c4.8.3 9.5 1.6 14.2 2.7s9.5 2 14.2 1.5q7-.6 14.2-4.6c4.7-2.4 9.4-5.2 14.1-7.3q7.2-3.2 14.2-4.4a98 98 0 0 1 14.2-1q7 0 14.1-.4a42 42 0 0 0 14.2-3.3q7.1-3.2 14.2-9.4c4.7-4 9.4-8.8 14.2-12.4a42 42 0 0 1 28.3-9q7.1-.2 14.2-1.5 7-1.6 14.1-5.4 7.2-4 14.2-8.6 7.1-4.7 14.2-7.6a61 61 0 0 1 14.2-3.4q7-.7 14.1-1.2a54 54 0 0 0 14.2-2.6c4.7-1.7 9.4-4.1 14.2-5.6s9.4-2 14.1-2.4q7.2-.3 14.2-.7a67 67 0 0 0 28.4-8.9 151 151 0 0 1 28.3-10.5q7.1-1.5 14.2-1.8h14.1a68 68 0 0 0 14.2-1.3q7.1-1.4 14.2-5.6c4.7-2.8 9.4-6.3 14.2-9.2q7-4.1 14.1-7.2 7.2-3 14.2-5.7c5-1.8 9-2.7 14-3.6"/><path pathLength="1" d="M299.5 625.9a76 76 0 0 1 28.3-7.1q7.2-.5 14.2-.6a62 62 0 0 0 14.1-1.9c4.8-1.3 9.5-3.4 14.2-7.3 4.7-4 9.4-11.2 14.2-16.2a32 32 0 0 1 14.1-9.6c4.8-1.3 9.5-1 14.2-1a48 48 0 0 0 28.3-8.5q7.1-4.4 14.2-8.9 7-4.3 14.1-6.9 7.2-2.4 14.2-3.4t14.2-1.6q7-.7 14.1-1.8 7.2-1.6 14.2-3.6 7-1.7 14.2-2.6 7-1 14.1-2 7.1-1.4 14.2-4l14.1-6.3a166 166 0 0 1 14.2-6 101 101 0 0 1 28.3-5.6q7.2-.4 14.2-.2c4.7 0 9.4.3 14.1-.4a32 32 0 0 0 14.2-7c4.7-3.6 9.5-7.7 14.2-10.5 4.7-3 9.4-5 14.1-6.8q7.2-2.5 14.2-4.1l14.2-3.4 14.1-4 14.2-4.2q7-2 14.1-3.4 7.2-1.2 14.2-1.6c4.7-.5 9.5-1.3 14.2-3.6 4.7-2.4 9.4-6.7 14.1-11.4 4.8-4.7 9.5-6.1 14.2-8 5-2.1 9-3.6 14-4.3"/><path pathLength="1" d="M368.5 625.4c4.7-1.2 9.4-4 14-9.8 4.8-5.8 9.4-14 14.1-18 4.7-3.7 9.4-3.7 14.1-4s9.4-.2 14-1q7.2-1.5 14.2-6l14-8.9q7-4.2 14.1-7.4a74 74 0 0 1 28.1-6.7q7-.3 14.1-.8t14-2q7.2-1.4 14.2-3.2l14-3.4a148.6 148.6 0 0 0 28.1-9l14.1-6q7-3 14.1-4.9A93 93 0 0 1 636 531q7 .2 14 .8c4.7.3 9.4.4 14.1-1.4s9.4-5.7 14-10q7.2-6.5 14.1-10.1a89 89 0 0 1 14.1-5.2q7-2.2 14-3.7 7.2-1.4 14.2-3.2 7-2 14-4.6 7-2.7 14.1-5 7-2.5 14-3.5c4.8-.6 9.5-.7 14.1-1.3 4.7-.7 9.4-1.4 14.1-4.4s9.4-8.1 14-12.6q7.2-6.6 14.2-8.8t14-3c4.7-.6 9.4-1 14.1-2.2q7-1.7 14-5.7c4.8-2.6 9.5-5.4 14.1-7q7-2.3 14.1-2.6t14-.5q7.2-.4 14.2-1.6 7-1.4 14-2.4t14.1 0"/><path pathLength="1" d="M389.5 626c4.8-4.4 9.5-14.3 14.3-17.2 4.7-3 9.4-3.3 14.2-3.7a51 51 0 0 0 14.3-3q7-2.9 14.2-7.5t14.3-8.8a85 85 0 0 1 28.4-10q7.2-1.2 14.3-2l14.3-1.5a232 232 0 0 0 28.5-4.9q7.1-1.6 14.2-3.5 7.1-2 14.3-4.8 7.1-2.9 14.2-6.1t14.3-5.9a106 106 0 0 1 28.5-5.9q7.1-.2 14.2.4 7.1.8 14.3 1.1c4.7 0 9.5-.8 14.2-4 4.8-3.4 9.5-8.7 14.3-12.5q7.1-5.6 14.2-8.3c4.8-2 9.5-3.2 14.3-4.4l14.2-3.2q7.1-1.5 14.3-3.6 7.1-2.4 14.2-5 7.1-2.9 14.3-4.8 7.1-1.9 14.2-2.4c4.8-.3 9.5-.5 14.3-1.6 4.7-1.1 9.5-3.3 14.2-7.6 4.8-4.2 9.5-10.4 14.3-14.2q7.1-5.4 14.2-7c4.8-1.2 9.5-1.5 14.3-2q7.1-.6 14.2-3.2c4.8-1.9 9.5-4.7 14.3-7q7.1-3.6 14.2-5t14.3-.6q7.1.6 14.2.4c4.8-.2 9.5-1 14.3-1q7.1.1 14.2 1.6"/><path pathLength="1" d="M406.5 625.9c4.7-4.5 9.4-5.9 14.2-6.8s9.4-1.6 14.2-3.1q7-2.3 14.1-6.8 7.2-4.6 14.2-8.7a125 125 0 0 1 28.4-11.5 187 187 0 0 1 28.3-6l14.2-1.9 14.2-1.4a99 99 0 0 0 14.2-2.2q7-1.8 14.1-5.2 7.2-3.3 14.2-7 7.2-3.7 14.2-6.4a114 114 0 0 1 28.4-6.8q7-.6 14.1.1c4.8.5 9.5 1.6 14.2 2.2 4.8.5 9.5.5 14.2-1.4 4.7-2 9.5-6 14.2-10.7s9.4-9 14.2-11.7c4.7-2.9 9.4-4.5 14.2-6q7-2.2 14.1-3.5c4.8-.9 9.5-1.2 14.2-1.8q7.1-.9 14.2-3.6t14.2-6q7-3.1 14.1-4.7c4.8-1 9.5-1.3 14.2-2 4.8-.6 9.5-1.5 14.2-3.7q7.1-3.3 14.2-10.7c4.7-4.8 9.4-9.8 14.2-12.5s9.4-3.9 14.1-4.7c4.8-.8 9.5-1.2 14.2-2.3q7.2-1.8 14.2-5.6c4.7-2.5 9.5-4.9 14.2-6.3q7-2 14.2-1.3 7 .7 14.1 1.3 7.2.4 14.2.1c4.8-.1 9.5-.2 14.2 1"/><path pathLength="1" d="m450.5 625.8 14.1-6.5 14.2-6.6 14.1-6.5q7-3.1 14.2-5.8 7-2.5 14-3.9 7.2-1.3 14.2-1.3 7.2 0 14.2.4 7 .3 14.1-.8 7-1.4 14.1-4.8 7.2-3.6 14.2-8.1t14.1-8.6a74 74 0 0 1 14.2-6 61 61 0 0 1 28.2-1.9q7.2 1.2 14.2 2.6c4.7.7 9.4 1.2 14.1.4a30 30 0 0 0 14.2-6.3c4.7-3.7 9.4-9 14.1-13.4q7-6.3 14.1-9.7 7.2-3.4 14.2-4.5a109 109 0 0 1 14.1-1.5q7-.2 14.2-1.2 7-1.2 14-4.6c4.8-2.2 9.5-5 14.2-7.3q7.2-3.4 14.2-4.3c4.7-.7 9.4-1 14.1-1.8s9.4-2.2 14.1-5.3c4.8-3 9.5-8.1 14.2-13q7-7.2 14.1-10.7c4.7-2.4 9.5-3.2 14.2-4 4.7-.6 9.4-1.1 14.1-3.2 4.7-2 9.4-5.3 14.1-7.5q7.2-3.4 14.2-3.2c4.7 0 9.4 1.2 14.1 1.8q7 .9 14.2 1.4 7 .6 14.1 2M907.5 437.2q9-.6 16-2.6c6.1 4.4 12.2-3.2 18.4-5 6-1.6 12.2-3.4 18.3-2.3"/></g></svg><svg class="relief vif" viewBox="62 414 900 214" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><use href="#lignes"/></svg><img src="./assets/charte/lettrage_sur_terre.svg" alt="Objectif Grand Colombier, Ain, France"><h1></h1><p id="msg">Chargement de la route</p><div id="bar"><i></i></div></div>
+<script>
+/* chargement : les lignes du relief se dessinent de gauche à droite, au rythme de la barre */
+{ const i = document.querySelector('#bar i'), v = document.querySelector('.relief.vif'), t = setInterval(() => { if (!i.isConnected && !document.querySelector('.relief.vif')) return clearInterval(t); v.style.clipPath = 'inset(-20% ' + (100 - (parseFloat(i.style.width) || 0)) + '% -20% 0)'; }, 120); }
+</script>
 <script type="module" src="./jeu.js"></script>
 </body>
 </html>

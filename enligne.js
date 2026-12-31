@@ -17,8 +17,8 @@ export class Salon extends EventTarget {
     await this.quitter(); code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (code.length < 3) throw Error('Le code compte au moins trois lettres.'); this.dit('Connexion…'); const mode = await Salon.mode();
     if (mode === 'artefact') {
       const r = this.r = await Salon.room.join('colombier-' + code.toLowerCase()); this.type = 'artefact'; const vus = new Map();
-      this.fin = r.onPeers(({ peers, left }) => { for (const p of peers) if (!p.sameTab && p.presence?.m && vus.get(p.peer) !== p.presence) { vus.set(p.peer, p.presence); this.recu(p.peer, p.presence); } for (const p of left) this.parti(p.peer); }, () => this.dit('Le salon s’est fermé. Rejoins-le de nouveau.'));
-    } else if (window.claude?.use) { Salon._m = undefined; throw Error('Le salon ne répond pas ici. Réessaie dans un instant, ou connecte-toi à Claude pour jouer à plusieurs. Les modes Libre et Course marchent sans compte.'); } else await this.direct(code);
+      this.fin = r.onPeers(({ peers, left }) => { for (const p of peers) if (!p.sameTab && p.presence?.m && vus.get(p.peer) !== p.presence) { vus.set(p.peer, p.presence); this.recu(p.peer, p.presence); } for (const p of left) this.parti(p.peer); }, () => this.dit('Le salon s’est fermé. Rejoignez-le de nouveau.'));
+    } else if (window.claude?.use) { Salon._m = undefined; throw Error('Le salon ne répond pas ici. Réessayez dans un instant, ou connectez-vous à Claude pour jouer à plusieurs. Les modes Libre et Course marchent sans compte.'); } else await this.direct(code);
     this.code = code; this.dit(`Salon ${code}`); return code;
   }
   // relais en étoile : le premier arrivé tient la salle, les autres passent par lui
@@ -27,7 +27,7 @@ export class Salon extends EventTarget {
     const hote = 'grand-colombier-1501-' + code.toLowerCase(), attend = (p, ok, d = 9000) => new Promise((r, j) => { p.on(ok, r); p.on('error', j); setTimeout(() => j(Object.assign(Error('Pas de réponse'), { type: 'delai' })), d); });
     this.type = 'direct'; let p = new Peer(hote, Salon.serveur); try { await attend(p, 'open'); this.hote = true; } catch (e) { p.destroy(); if (e.type !== 'unavailable-id') throw Error('Connexion impossible : ' + (e.message || e.type)); this.hote = false; }
     if (this.hote) { this.p = p; this.liens = new Map(); p.on('connection', c => { if (this.liens.size >= 15) return c.on('open', () => c.close()); c.on('open', () => this.liens.set(c.peer, c)); c.on('data', d => this.recu(c.peer, d)); const f = () => { this.liens.delete(c.peer); this.parti(c.peer); }; c.on('close', f); c.on('error', f); }); }
-    else { p = this.p = new Peer(undefined, Salon.serveur); await attend(p, 'open'); const c = this.c = p.connect(hote, { reliable: false, serialization: 'json' }); await attend(c, 'open'); c.on('data', d => { if (!d || typeof d !== 'object') return; const vus = new Set(); for (const [id, o] of Object.entries(d).slice(0, 24)) if (id !== p.id) { vus.add(id); this.recu(id, o); } for (const id of [...this.joueurs.keys()]) if (!vus.has(id)) this.parti(id); }); c.on('close', () => { if (this.code) this.dit('Celui qui tenait le salon est parti. Rejoins-le pour le rouvrir.'); this.joueurs.clear(); }); }
+    else { p = this.p = new Peer(undefined, Salon.serveur); await attend(p, 'open'); const c = this.c = p.connect(hote, { reliable: false, serialization: 'json' }); await attend(c, 'open'); c.on('data', d => { if (!d || typeof d !== 'object') return; const vus = new Set(); for (const [id, o] of Object.entries(d).slice(0, 24)) if (id !== p.id) { vus.add(id); this.recu(id, o); } for (const id of [...this.joueurs.keys()]) if (!vus.has(id)) this.parti(id); }); c.on('close', () => { if (this.code) this.dit('Celui qui tenait le salon est parti. Rejoignez-le pour le rouvrir.'); this.joueurs.clear(); }); }
   }
   // état du joueur : huit fois par seconde suffisent, les autres écrans prolongent le mouvement
   envoyer(e) {
