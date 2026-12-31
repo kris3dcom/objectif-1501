@@ -78,7 +78,7 @@ export function creerPanorama({ bruit, impC, impN, tailles, leger, dossier = './
   P.charge = Promise.all([new GLTFLoader().loadAsync(dossier + 'pano.glb'), tex(leger ? 'pano_sol_m' : 'pano_sol'), tex('pano_masque')]).then(([g, c, m]) => {
     let h; g.scene.traverse(o => { if (o.isMesh) h = o.geometry.attributes._hauteur; }); const t = h.array, a = NA * RA, b = a + NB * RB; HA = t.subarray(0, a); HB = t.subarray(a, b); HC = t.subarray(b); const M = sol(c, m); P.peinture = { c, m }; P.mailles = [];
     for (const [H, n, r, az, vv, k] of [[HA, NA, RA, i => i === NA - 1 ? 360 : aDe(i / (NA - 1)), j => j / (RA - 1) * .585, false], [HB, NB, RB, i => 12 + i / 10, j => .585 + j / (RB - 1) * .415, true], [HC, NC, RC, i => 176 + i * .8, j => .585 + j / (RC - 1) * .415, false]]) { const o = new THREE.Mesh(maille(H, n, r, az, vv, k), M); o.frustumCulled = false; scene.add(o); P.mailles.push(o.geometry); }
-    arbres(m); for (const l of P.lieux) if (l.ville) { l.alt = hauteur(l.e, l.n) + 8; l.p.y = l.alt - chute(Math.hypot(l.e, l.n)); } P.pret = true;
+    arbres(m); for (const l of P.lieux) if (l.ville || l.site) { l.alt = hauteur(l.e, l.n) + 8; l.p.y = l.alt - chute(Math.hypot(l.e, l.n)); } P.pret = true;
   }).catch(e => { P.erreur = e; console.warn('Vue du sommet indisponible :', e.message); });
 
   // le même relief, posé derrière la route pendant la course : il s'enfonce sous le terrain détaillé près du coureur
@@ -92,22 +92,28 @@ export function creerPanorama({ bruit, impC, impN, tailles, leger, dossier = './
   const KX = 77602, KY = 111147, lieu = (nom, lat, lon, alt, sous, rang = 1) => { const l0 = 45.9035 * pi / 180, l = lat * pi / 180, dl = (lon - 5.7617) * pi / 180, d = Math.acos(Math.sin(l0) * Math.sin(l) + Math.cos(l0) * Math.cos(l) * Math.cos(dl)) * 6371000, a = Math.atan2(Math.sin(dl) * Math.cos(l), Math.cos(l0) * Math.sin(l) - Math.sin(l0) * Math.cos(l) * Math.cos(dl)); return { nom, sous, alt, rang, e: d * Math.sin(a), n: d * Math.cos(a) }; };
   P.lieux = [lieu('Mont Blanc', 45.8326, 6.8652, 4806, '4 806 m, à 86 km', 0), { nom: 'Le Rhône', sous: '', alt: 238, rang: 0, e: 4720, n: 900 }, { nom: 'Col du Grand Colombier', sous: '1 501 m', alt: 1501, rang: 0, e: 0, n: 0 }, lieu('Grandes Jorasses', 45.8689, 6.9881, 4208, '4 208 m'), lieu('La Tournette', 45.8283, 6.2856, 2351, '2 351 m'), lieu('Pointe Percée', 45.9556, 6.5558, 2750, '2 750 m'), lieu('Lac d’Annecy', 45.878, 6.158, 447, ''), lieu('Léman', 46.33, 6.27, 372, ''), lieu('Dents du Midi', 46.161, 6.9235, 3257, '3 257 m'), lieu('Grande Casse', 45.4053, 6.8275, 3855, '3 855 m'), { nom: 'Lac du Bourget', sous: '', alt: 232, rang: 1, e: 6100, n: -12600 }];
   for (const [nom, la, lo, acc] of [['Lyon', 45.764, 4.836, 1], ['Genève', 46.204, 6.143, 1], ['Annecy', 45.899, 6.129, 1], ['Chambéry', 45.566, 5.921, 1], ['Lausanne', 46.52, 6.633, 1], ['Bourg-en-Bresse', 46.206, 5.225, 1]]) { const v = lieu(nom, la, lo, 0, '', acc ? 1 : 2); v.ville = 1; v.accueil = !!acc; const d = Math.hypot(v.e, v.n) / 1000; if (d > 14) v.sous = 'à ' + Math.round(d) + ' km'; P.lieux.push(v); }
+  // sites touristiques de l'Ain : positions relevées sur les fiches des offices de tourisme et de Wikipédia
+  for (const [nom, quoi, la, lo] of [['Marais de Lavours', 'réserve naturelle', 45.832447, 5.747266], ['Cascade de Cerveyrieu', '60 m de haut', 45.879344, 5.678734], ['Musée du Bugey-Valromey', 'Lochieu', 45.929659, 5.726695], ['Observatoire de la Lèbe', 'astronomie', 45.915579, 5.62654], ['Plateau de Retord', 'ski nordique et randonnée', 46.038862, 5.701578], ['Grottes du Cerdon', 'préhistoire', 46.09761, 5.4799], ['Abbaye d’Ambronay', 'musique baroque', 46.006946, 5.36121], ['Pérouges', 'cité médiévale', 45.902948, 5.179409], ['Parc des Oiseaux', 'Villars-les-Dombes', 45.99325, 5.02665], ['Monastère royal de Brou', 'gothique flamboyant', 46.19778, 5.23611], ['Maison d’Izieu', 'mémorial', 45.649031, 5.632366], ['Fort l’Écluse', 'Pays de Gex', 46.12066, 5.89269], ['Crêt de la Neige', '1 720 m, toit du Jura', 46.27083, 5.93944], ['Lac de Nantua', 'Haut-Bugey', 46.16212, 5.58826]]) { const v = lieu(nom, la, lo, 0, '', 1); v.site = 1; v.sous = quoi + ', à ' + Math.round(Math.hypot(v.e, v.n) / 1000) + ' km'; P.lieux.push(v); }
   P.lieux.sort((a, b) => a.rang - b.rang || (b.ville || 0) - (a.ville || 0));
   for (const l of P.lieux) l.p = new V3(l.e, l.alt - chute(Math.hypot(l.e, l.n)), -l.n);
 
   /* caméra : tour complet en trois minutes environ, plus lent quand les Alpes sont en face */
   const centre = new V3(-60, 1500, 60), vise = new V3(); let vaz = 0, vh = 0, temps = 0, az = P.az, haut = 0, zoom = 1, repos = 0;
-  P.tourner = (dx, dy) => { P.az += dx; P.haut = borne(P.haut + dy, -1, 1.4); repos = 5; };
+  P.tourner = (dx, dy) => { P.but = null; P.az += dx; P.haut = borne(P.haut + dy, -1, 1.4); repos = 5; };
   P.approcher = k => { P.zoom = borne(P.zoom * k, .42, 1.9); };
   P.reculer = () => { P.haut = 0; P.zoom = 1; };
   P.image = (dt, l, h, marge = [0, 0]) => { // marge : place prise par le menu, à gauche et en bas
-    temps += dt; U.uT.value = temps; repos = Math.max(0, repos - dt); if (P.auto && !repos) { const face = Math.cos((P.az - 268) * pi / 180); P.az += dt * 2.6 * (1 - .62 * liss(.45, .95, face)); }
+    temps += dt; U.uT.value = temps; repos = Math.max(0, repos - dt); if (P.but != null) { const d = P.but - P.az; P.az += borne(d * 1.4, -55, 55) * Math.min(dt, .1); if (Math.abs(d) < 1.5) P.but = null; } else if (P.auto && !repos) { const face = Math.cos((P.az - 268) * pi / 180); P.az += dt * 2.6 * (1 - .62 * Math.max(liss(.45, .95, face), P.sites ? liss(.35, .9, -face) : 0)); }
     const k = 1 - Math.exp(-dt * 5); az += (P.az - az) * k; haut += (P.haut - haut) * k; zoom += (P.zoom - zoom) * k;
     const a = az * pi / 180, R = 1700 * zoom, e = centre.x + Math.sin(a) * R, z = centre.z - Math.cos(a) * R; let y = 1500 + (740 + 26 * Math.sin(temps * .11)) * Math.pow(zoom, .8) + haut * 420; y = Math.max(y, hauteur(e, -z) + 60);
     camera.position.set(e, y, z); const etroit = l - marge[0] < (h - marge[1]) * .9; camera.fov = 2 * Math.atan(Math.tan((etroit ? 26 : 16.5) * pi / 180) * h / (h - marge[1])) * 180 / pi; const pente = (etroit ? .15 : .165) + haut * .13 - (1 - Math.min(1, zoom)) * .10; vise.set(centre.x - e, 0, centre.z - z).normalize(); vise.y = -Math.tan(pente); camera.lookAt(e + vise.x * 1000, y + vise.y * 1000, z + vise.z * 1000);
     camera.aspect = l / h; if (marge[0] || marge[1]) camera.setViewOffset(l, h, -marge[0] / 2, marge[1] / 2, l, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   };
   const q = new V3(); P.visible = l => { const c = camera.position, dx = l.p.x - c.x, dz = l.p.z - c.z, d = Math.hypot(dx, dz), n = 70; for (let i = 1; i < n; i++) { const f = Math.pow(i / n, 1.7); if (d * (1 - f) < 260) break; const x = c.x + dx * f, z = c.z + dz * f, y = c.y + (l.p.y + (l.alt > 2000 ? 90 : l.ville ? 12 + d * .0016 : 12) - c.y) * f; if (hauteur(x, -z) - chute(Math.hypot(x, z)) > y) return false; } return true; };
+  // un site caché par une crête se lit au-dessus d'elle, comme sur une table d'orientation
+  P.lever = l => { const c = camera.position, dx = l.p.x - c.x, dz = l.p.z - c.z, d = Math.hypot(dx, dz), n = 90; let pente = -9; for (let i = 1; i < n; i++) { const f = Math.pow(i / n, 1.6); if (d * (1 - f) < 400) break; const x = c.x + dx * f, z = c.z + dz * f; pente = Math.max(pente, (hauteur(x, -z) - chute(Math.hypot(x, z)) + 10 - c.y) / (d * f)); } const y = c.y + pente * d, base = l.alt - chute(Math.hypot(l.e, l.n)); l.cache = y > base; l.p.y = Math.max(base, y); };
+  // tourner la vue vers l'Ain ou vers les Alpes, sans à-coup
+  P.viser = cap => { P.but = P.az + ((cap - P.az) % 360 + 540) % 360 - 180; repos = 0; };
   P.ecran = (l, w, h) => { q.copy(l.p).project(camera); return q.z < 1 && Math.abs(q.x) < 1.02 && Math.abs(q.y) < 1 ? [(q.x * .5 + .5) * w, (.5 - q.y * .5) * h] : null; };
   return P;
 }

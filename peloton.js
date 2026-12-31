@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), pi = Math.PI, X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
 const quat = (axe, a) => new THREE.Quaternion().setFromAxisAngle(axe, a);
-export const PHASES = 32, POSES = { assis: 0, danseuse: 1, aero: 2, victoire: 3 };
+export const PHASES = 32, POSES = { assis: 0, danseuse: 1, aero: 2, victoire: 3, saisir: 4, boire: 5 }, NP = 6;
 
 /* ------------------------------------------------------------------ peau animée lue dans une texture
    Chaque ligne de la texture est une image de l'animation, chaque os tient sur trois pixels. */
@@ -27,23 +27,23 @@ const VELO = { boitier: V(0, .27, -.06), manivelle: .1725, pedaleX: .098, selle:
 const aligner = (R, de, vers) => new THREE.Quaternion().setFromUnitVectors(de.clone().applyQuaternion(R).normalize(), vers.clone().normalize()).multiply(R);
 export const penche = (pose, phase) => pose === 1 ? Math.sin(phase * 2 * pi + .35) * .11 : 0; // le vélo balance sous le grimpeur en danseuse
 function poses(os, repos, pieds, mains) { // os : noms ; repos : position de chaque articulation
-  const J = Object.fromEntries(os.map((n, i) => [n, repos[i]])), out = new Float32Array(os.length * 3 * 4 * 4 * (PHASES + 1)); let ligne = 0;
+  const J = Object.fromEntries(os.map((n, i) => [n, repos[i]])), out = new Float32Array(os.length * 3 * 4 * NP * (PHASES + 1)); let ligne = 0;
   const jambe = J['lowerleg01.L'].distanceTo(J['upperleg01.L']) + J['foot.L'].distanceTo(J['lowerleg01.L']);
-  for (let pose = 0; pose < 4; pose++) for (let f = 0; f <= PHASES; f++, ligne++) {
-    const ph = f / PHASES % 1, w = ph * 2 * pi, P = {}, R = {}, roul = quat(Z, penche(pose, ph)), Q = [pose === 0 || pose === 3 ? 0 : 1];
-    const reg = [{ dos: .62, dos2: .30, h: .068, z: .055 }, { dos: .56, dos2: .34, h: .165, z: .235 }, { dos: .98, dos2: .34, h: .045, z: .03 }, { dos: .12, dos2: -.12, h: .07, z: .07 }][pose];
+  for (let pose = 0; pose < NP; pose++) for (let f = 0; f <= PHASES; f++, ligne++) {
+    const ph = f / PHASES % 1, w = ph * 2 * pi, P = {}, R = {}, roul = quat(Z, penche(pose, ph)), Q = 0;
+    const reg = [{ dos: .62, dos2: .30, h: .068, z: .055 }, { dos: .56, dos2: .34, h: .165, z: .235 }, { dos: .98, dos2: .34, h: .045, z: .03 }, { dos: .12, dos2: -.12, h: .07, z: .07 }, { dos: .58, dos2: .26, h: .068, z: .055 }, { dos: .54, dos2: .20, h: .068, z: .055 }][pose];
     const danse = pose === 1 ? Math.sin(w + .35) : 0, bassin = V(danse * -.028, VELO.selle.y + reg.h + (pose === 1 ? .018 * Math.cos(2 * w) : 0), VELO.selle.z + reg.z);
     const lib = (n, p, r) => { P[n] = p; R[n] = r; }, suit = (n, pere, r) => lib(n, J[n].clone().sub(J[pere]).applyQuaternion(R[pere]).add(P[pere]), r || R[pere]);
     // bassin et dos : la courbe se répartit sur les vertèbres
     const tor = quat(Y, (pose === 1 ? .05 : .025) * Math.sin(w)), dans = quat(Z, (pose === 1 ? -.05 : .02) * Math.sin(w)); lib('root', bassin, dans.clone().multiply(tor).multiply(quat(X, reg.dos * .75)));
     let pere = 'root'; ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'].forEach((n, i) => { suit(n, pere, quat(Z, -.35 * (pose === 1 ? -.05 : .02) * Math.sin(w) * i).multiply(quat(X, reg.dos * .75 + (reg.dos * .25 + reg.dos2) * (i + 1) / 5))); pere = n; });
-    const tete = [-.02, -.05, .28, -.45][pose]; suit('neck01', 'spine01', quat(X, (reg.dos + reg.dos2) * .5 + tete * .5)); suit('head', 'neck01', quat(X, tete + .12));
+    const tete = [-.02, -.05, .28, -.45, .02, -.30][pose]; suit('neck01', 'spine01', quat(X, (reg.dos + reg.dos2) * .5 + tete * .5)); suit('head', 'neck01', quat(X, tete + .12));
     for (const [c, s] of [['L', 1], ['R', -1]]) {
       // bras
       suit('clavicle.' + c, 'spine01', pose === 3 ? quat(Z, s * .14).multiply(R.spine01) : quat(Y, -s * .12).multiply(R.spine01)); suit('upperarm01.' + c, 'clavicle.' + c); const ep = P['upperarm01.' + c];
       const M = mains[c], axe = M.axe, pouce = M.pouce, rep = (a, b) => { const x = a.clone().normalize(), y = b.clone().sub(x.clone().multiplyScalar(b.dot(x))).normalize(); return new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)); };
       const versMain = (a, b) => new THREE.Quaternion().setFromRotationMatrix(rep(a, b).multiply(rep(axe, pouce).transpose()));
-      let cible, Rm, coude; if (pose === 3) { cible = V(s * .64, 1.80, -.02); Rm = versMain(V(s * .45, 1, .05), V(s * -.4, .1, .9)); coude = V(s, -.5, -.4); }
+      let cible, Rm, coude; if (pose === 4 && s < 0) { cible = V(-.60, 1.13, .36); Rm = versMain(V(-.75, .05, .62), V(.12, 1, .10)); coude = V(-.3, -1, -.3); } else if (pose === 5 && s < 0) { const b = V(0, .035, .115).applyQuaternion(R.head).add(P.head); Rm = versMain(V(.62, .55, .30), V(.25, -.30, -1)); cible = b.clone().add(V(-.04, -.035, .165)).sub(M.prise.clone().applyQuaternion(Rm)); coude = V(-1, -.95, .1); } else if (pose === 3) { cible = V(s * .64, 1.80, -.02); Rm = versMain(V(s * .45, 1, .05), V(s * -.4, .1, .9)); coude = V(s, -.5, -.4); }
       else { const pt = pose === 2 ? VELO.bas : VELO.cocotte; Rm = versMain(pose === 2 ? V(-s * .08, -.32, 1) : V(-s * .12, -.05, 1), pose === 2 ? V(-s * .25, 1, .3) : V(-s * .5, 1, .1)); Rm.premultiply(roul); cible = V(s * pt.x, pt.y, pt.z).applyQuaternion(roul).sub(M.prise.clone().applyQuaternion(Rm)); coude = pose === 2 ? V(s * .7, -1, -.3) : V(s * .55, -1, -.35); }
       deux('upperarm01.' + c, 'lowerarm01.' + c, 'wrist.' + c, ep, cible, coude); R['wrist.' + c] = Rm;
       // jambes
@@ -55,7 +55,7 @@ function poses(os, repos, pieds, mains) { // os : noms ; repos : position de cha
       R[a] = aligner(R0, J[b].clone().sub(J[a]), E.clone().sub(A)); P[b] = E; R[b] = aligner(R[a], J[c].clone().sub(J[b]), C.clone().sub(E)); P[c] = C; }
     os.forEach((n, i) => { const m = new THREE.Matrix4().compose(P[n], R[n], V(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z)).elements, o = (ligne * os.length + i) * 12; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) out[o + y * 4 + x] = m[x * 4 + y]; });
   }
-  return osTexture(out, os.length * 3, 4 * (PHASES + 1));
+  const jm = os.indexOf('wrist.R'); return Object.assign(osTexture(out, os.length * 3, NP * (PHASES + 1)), { jm, nOs: os.length, paume: J['wrist.R'].clone().add(mains.R.prise), pouce: mains.R.pouce.clone().normalize() });
 }
 
 /* ------------------------------------------------------------------ cycliste : corps et casque réunis */
@@ -100,7 +100,7 @@ export async function chargerCyclistes({ scene, ombre, habille, U, dossier = './
   const L = new GLTFLoader(), TL = new THREE.TextureLoader(), tx = async (n, s) => { const t = await TL.loadAsync(dossier + n + '.webp'); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; return t; };
   const [gh, gf, gl, gv, kit, pe, pc, po, pn] = await Promise.all([L.loadAsync(dossier + 'cycliste.glb'), L.loadAsync(dossier + 'cycliste_f.glb'), L.loadAsync(dossier + 'cycliste_loin.glb'), L.loadAsync(dossier + 'velo.glb'), new THREE.ImageLoader().loadAsync(dossier + 'tenue.webp'), tx('velo_peinture', 1), tx('velo_pieces', 1), tx('velo_pieces_orm'), tx('velo_pieces_n')]), logoAin = await new THREE.ImageLoader().loadAsync(dossier + 'logo_ain.webp'); await polices(dossier);
   const uKit = { value: tenue(kit) }, uDos = { value: dosImprime(logoAin) }, uNum = { value: dossards() }, corps = [gh, gf].map(g => lireCycliste(g)), series = []; corps.push(lireCycliste(gl, corps[0]));
-  for (const [q, C] of corps.entries()) { const uns = { uOs: { value: C.os }, uOsT: { value: new THREE.Vector2(C.nOs * 3, 4 * (PHASES + 1)) } };
+  for (const [q, C] of corps.entries()) { const uns = { uOs: { value: C.os }, uOsT: { value: new THREE.Vector2(C.nOs * 3, NP * (PHASES + 1)) } };
     const m = habille(new THREE.MeshStandardMaterial({ roughness: .72 }), U, {}); m.name = 'cycliste' + q;
     greffer(m, 'peau' + q, s => { Object.assign(s.uniforms, uns, { uKit, uDos, uNum, uCaC: { value: C.repere.casqueC }, uCaH: { value: C.repere.casqueH }, uPo: { value: C.repere.poignet }, uAv: { value: C.repere.avant } }); habillerPeau(s); s.vertexShader = 'attribute vec4 aC,iC;attribute vec3 iD,iE;varying vec4 vC,vI;varying vec3 vD,vE,vQ;varying vec2 vK;varying float vTe;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=aC;vI=iC;vD=iD;vE=iE;vK=uv;vQ=position;vTe=iA.w;');
       s.fragmentShader = /* glsl */`uniform sampler2D uNum;uniform vec3 uCaC,uCaH,uPo,uAv;float gT,gCq,gH,gPeau,gVi=0.;
@@ -145,5 +145,10 @@ void main() {`).replace('#include <map_fragment>', /* glsl */`if(vTe<-.5&&vQ.y>-
     ajouter(c, pres = true) { e.set(-c.pente, c.cap, c.roulis || 0, 'YXZ'); M.compose(c.p, q.setFromEuler(e), un); const ph = ((c.tour % 1) + 1) % 1, a = c.pose || 0, b = c.pose2 ?? a, k = c.mix || 0, m = couls[c.maillot % couls.length], lg = p => p * (PHASES + 1) + ph * PHASES;
       if (c.corps !== false) series[pres ? c.femme ? 1 : 0 : 2].pose(M, { iA: [lg(a), lg(b), k, c.teint || 0], iC: [m.a.r, m.a.g, m.a.b, m.s], iD: [m.b.r, m.b.g, m.b.b], iE: [m.c.r, m.c.g, m.c.b] });
       const inc = penche(a, ph) * (1 - k) + penche(b, ph) * k; B.copy(M).multiply(new THREE.Matrix4().makeRotationZ(inc)); const w = ph * 2 * pi, at = { iB: [w, c.roue || 0, .2 + .16 * Math.sin(w), c.guidon || 0], iP: [m.v.r, m.v.g, m.v.b] }; for (const s of velo[pres ? 'near' : 'mid']) s.pose(B, at); },
+    // gourde tenue dans la main droite : dans le creux de la paume, le bouchon du côté du pouce
+    main(c, out) { const O = corps[c.femme ? 1 : 0].os, D = O.image.data, ph = ((c.tour % 1) + 1) % 1, S = new Float32Array(12); for (const [p, k] of [[c.pose || 0, 1 - (c.mix || 0)], [c.pose2 ?? c.pose ?? 0, c.mix || 0]]) { if (k < .001) continue; const o = ((p * (PHASES + 1) + Math.round(ph * PHASES)) * O.nOs + O.jm) * 12; for (let i = 0; i < 12; i++) S[i] += k * D[o + i]; } B.set(S[0], S[1], S[2], S[3], S[4], S[5], S[6], S[7], S[8], S[9], S[10], S[11], 0, 0, 0, 1); const h = O.paume.clone().applyMatrix4(B), u = O.pouce.clone().transformDirection(B); return base(c, out).multiply(new THREE.Matrix4().compose(h.addScaledVector(u, -.09), new THREE.Quaternion().setFromUnitVectors(Y, u), un)); },
+    // et dans son porte-bidon, sur le tube oblique
+    cage(c, out) { const ph = ((c.tour % 1) + 1) % 1, k = c.mix || 0; return base(c, out).multiply(B.makeRotationZ(penche(c.pose || 0, ph) * (1 - k) + penche(c.pose2 ?? c.pose ?? 0, ph) * k)).multiply(new THREE.Matrix4().compose(V(0, .385, .02), quat(X, .88), un)); },
     fin() { tous.forEach(s => s.fin()); } };
+  function base(c, out) { e.set(-c.pente, c.cap, c.roulis || 0, 'YXZ'); return out.compose(c.p, q.setFromEuler(e), un); }
 }
