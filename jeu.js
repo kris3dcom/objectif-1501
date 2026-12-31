@@ -258,7 +258,7 @@ function reflets() {
   for (const m of brillants) { m.envMap = envR.texture; m.envMapIntensity = 1.9; } faceR = 7;
 }
 function image(force) { const v = !force && window.VUE_LIBRE?.(); if (v) { P.rend(v.scene, v.camera, true); return; } /* accueil : tour du sommet */ if (!force) reflets(); const f = rendu.shadowMap.needsUpdate; P.rend(scene, camera); if (f) porteurs.visible(false); }
-function taille() { const l = innerWidth, h = innerHeight; camera.aspect = l / h; camera.fov = l < h ? 78 : 62; camera.updateProjectionMatrix(); rendu.setPixelRatio(1); P.taille(l, h, qual); }
+function taille() { const l = innerWidth, h = innerHeight; camera.aspect = l / h; camera.fov = l < h ? 78 : 62; camera.updateProjectionMatrix(); rendu.setPixelRatio(1); const e = Math.max(1, devicePixelRatio), o = Math.max(qual, Math.min(e, qual * 2, Math.sqrt((doigt ? 3.4e6 : 5e6) / (l * h)))); P.taille(l, h, qual, +Q.get('o') || (Q.has('q') ? qual : o)); }
 // machine modeste : moins de détail au loin
 let allege = false; function alleger() { allege = true; semis[0].r1 = semis[1].r0 = 18; semis[1].r1 = 70; billes.material.uniforms.r0.value = 70; semis.slice(2).forEach(s => { s.r1 *= .6; }); semis[3].r0 = semis[2].r1; semis[6].r0 = semis[5].r1; semis.forEach(s => { s.px = 1e9; }); }
 const doigt = matchMedia('(any-pointer:coarse)').matches && Math.min(screen.width, screen.height) < 1100; let qual = +Q.get('q') || Math.min(devicePixelRatio, doigt ? 1.5 : 1.25); let retailler = false; addEventListener('resize', () => { retailler = true; }); taille(); // changer de taille efface l'image : toujours en début d'image, jamais entre deux dessins

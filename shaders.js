@@ -138,30 +138,61 @@ export function post(rendu, U, soleil, Q) {
   const mF = mat({ t: { value: null }, d: { value: new THREE.Vector2() } }, `uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).xyz;vec2 s=c.xy;float w=1.;for(int i=-4;i<=4;i++){if(i==0)continue;vec3 q=texture2D(t,v+d*float(i)).xyz;float k=exp(-float(i*i)*.09)*exp(-abs(q.z-c.z)/(c.z*.05+.05));s+=q.xy*k;w+=k;}gl_FragColor=vec4(s/w,c.z,1.);}`);
   const mR = mat({ t: { value: null }, px: { value: new THREE.Vector2() }, s: { value: 0 } }, `uniform sampler2D t;uniform vec2 px;uniform float s;void main(){vec3 c=vec3(0.);for(int y=0;y<2;y++)for(int x=0;x<2;x++)c+=clamp(texture2D(t,v+(vec2(x,y)-.5)*px).rgb,0.,12.);gl_FragColor=vec4(c*.25,1.);}`);
   const mG = mat({ t: { value: null }, d: { value: new THREE.Vector2() } }, `uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}`);
-  const mC = mat({ t: { value: A.texture }, d: { value: D1.texture }, b0: { value: B[0][0].texture }, b1: { value: B[1][0].texture }, b2: { value: B[2][0].texture }, b3: { value: B[3][0].texture }, sc: U.uSolCoul, ex: U.uExpo ??= { value: +Q.get('ex') || 1.45 }, uT: U.uT, px: { value: new THREE.Vector2() }, mode: { value: +Q.get('mode') || 0 }, uAces: U.uAces ??= { value: 1 } }, /* glsl */`
-    uniform sampler2D t,d,b0,b1,b2,b3;uniform vec3 sc;uniform float ex,uT,mode,uAces;uniform vec2 px;
+  const mC = mat({ t: { value: A.texture }, d: { value: D1.texture }, b0: { value: B[0][0].texture }, b1: { value: B[1][0].texture }, b2: { value: B[2][0].texture }, b3: { value: B[3][0].texture }, sc: U.uSolCoul, ex: U.uExpo ??= { value: +Q.get('ex') || 1.45 }, uT: U.uT, px: { value: new THREE.Vector2() }, mode: { value: +Q.get('mode') || 0 }, tP: { value: A.depthTexture }, iP: { value: iP }, sim: { value: 0 }, uAces: U.uAces ??= { value: 1 } }, /* glsl */`
+    uniform sampler2D t,d,b0,b1,b2,b3,tP;uniform mat4 iP;uniform vec3 sc;uniform float ex,uT,mode,uAces,sim;uniform vec2 px;
     vec3 aces(vec3 c){const mat3 I=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),O=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);c=I*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(O*c,0.,1.);}
     vec3 agx(vec3 c){const mat3 A=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859);const mat3 I=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
       const mat3 E=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956),F=mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187);
       c=A*(E*c);c=clamp((log2(max(c,1e-10))+12.47393)/16.5,0.,1.);vec3 x=c*c,y=x*x;c=15.5*y*x-40.14*y*c+31.96*y-6.868*x*c+.4298*x+.1191*c-.00232;
       c=pow(max(c,0.),vec3(1.12));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.24);c=I*c;c=pow(max(vec3(0.),c),vec3(2.2));return clamp(F*c,0.,1.);}
-    void main(){vec4 z=texture2D(d,v);vec2 q=v-.5;vec3 c=texture2D(t,v).rgb;
-      vec3 e=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb;e*=.25;vec3 dl=c-e;c=max(c+clamp(dl,-.25*c,.25*c)*.45,0.);
+    // ombrage calculé à demi-définition : chaque point prend les voisins qui sont à sa distance, sinon le contour des objets garde des marches de deux pixels
+    vec4 ombrage(){if(sim>.5)return texture2D(d,v);vec4 p=iP*vec4(vec3(v,texture2D(tP,v).x)*2.-1.,1.);float l=min(length(p.xyz/p.w),2000.);ivec2 n=textureSize(d,0)-1;vec2 h=v*vec2(n+1)-.5,f=fract(h);ivec2 i=ivec2(floor(h));vec4 r=vec4(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec4 q=texelFetch(d,clamp(i+ivec2(x,y),ivec2(0),n),0);float k=(x>0?f.x:1.-f.x)*(y>0?f.y:1.-f.y)*(exp(-abs(q.z-l)/(l*.03+.03))+.002);r+=q*k;w+=k;}return r/max(w,1e-6);}
+    void main(){vec4 z=ombrage();vec2 q=v-.5;vec3 c=texture2D(t,v).rgb;
       c*=mix(mix(.24,.72,smoothstep(.35,1.5,dot(c,vec3(.3,.6,.1)))),1.,z.y);float s=z.x*.0021;c=c*(1.-min(.5,s*.35))+sc*vec3(1.,.95,.86)*s;
       vec3 g=texture2D(b0,v).rgb*.32+texture2D(b1,v).rgb*.28+texture2D(b2,v).rgb*.24+texture2D(b3,v).rgb*.16;c=mix(c,g,.045);
       if(mode>.5&&mode<1.5){gl_FragColor=vec4(vec3(z.y),1.);return;}if(mode>1.5){gl_FragColor=vec4(vec3(z.x*.3),1.);return;}
       c*=ex*(1.-.42*dot(q,q));{float lu=dot(c,vec3(.25,.65,.1));c*=mix(vec3(.97,.995,1.04),vec3(1.03,1.,.96),smoothstep(.05,.9,lu));}if(uAces>.5)c=aces(c*.86);else{c=agx(c);c=max(c-.006,0.);c=mix(c,c*c*(3.-2.*c),.30);}c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
       float n=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=n*.012;gl_FragColor=vec4(c,1.);}`);
+  // contours : lissage des arêtes après l'étalonnage (méthode FXAA de T. Lottes), accentuation réservée aux surfaces
+  const ldr = () => { const c = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); c.texture.generateMipmaps = false; return c; }, L1 = ldr(), L2 = ldr();
+  const mL = mat({ t: { value: L1.texture }, px: { value: new THREE.Vector2() } }, /* glsl */`uniform sampler2D t;uniform vec2 px;
+    float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}float L(vec2 u){return lu(texture2D(t,u).rgb);}
+    void main(){vec3 c=texture2D(t,v).rgb,cn=texture2D(t,v+vec2(0.,px.y)).rgb,cs=texture2D(t,v-vec2(0.,px.y)).rgb,ce=texture2D(t,v+vec2(px.x,0.)).rgb,cw=texture2D(t,v-vec2(px.x,0.)).rgb;
+      float M=lu(c),N=lu(cn),S=lu(cs),E=lu(ce),W=lu(cw),hi=max(M,max(max(N,S),max(E,W))),lo=min(M,min(min(N,S),min(E,W))),R=hi-lo;
+      vec3 net=c+clamp((c-(cn+cs+ce+cw)*.25)*.55,-.05,.05);if(R<max(.045,hi*.14)){gl_FragColor=vec4(net,1.);return;}
+      float NE=L(v+px),NW=L(v+vec2(-px.x,px.y)),SE=L(v+vec2(px.x,-px.y)),SW=L(v-px);
+      float eh=abs(NW+SW-2.*W)+2.*abs(N+S-2.*M)+abs(NE+SE-2.*E),ev=abs(NW+NE-2.*N)+2.*abs(W+E-2.*M)+abs(SW+SE-2.*S);bool h=eh>=ev;
+      float sub=clamp(abs((2.*(N+S+E+W)+NE+NW+SE+SW)/12.-M)/R,0.,1.);sub=sub*sub*(3.-2.*sub);sub=sub*sub*.6;
+      float a=h?S:W,b=h?N:E,ga=abs(a-M),gb=abs(b-M),pas=h?px.y:px.x,g=max(ga,gb)*.25,m;if(ga>=gb){pas=-pas;m=.5*(a+M);}else m=.5*(b+M);
+      vec2 u=v,o=h?vec2(px.x,0.):vec2(0.,px.y);if(h)u.y+=pas*.5;else u.x+=pas*.5;
+      vec2 p=u-o,q=u+o;float lp=L(p)-m,lq=L(q)-m;bool fp=abs(lp)>=g,fq=abs(lq)>=g;
+      for(int i=0;i<9;i++){if(fp&&fq)break;float k=i<1?1.:i<2?1.5:i<6?2.:i<7?4.:8.;if(!fp){p-=o*k;lp=L(p)-m;fp=abs(lp)>=g;}if(!fq){q+=o*k;lq=L(q)-m;fq=abs(lq)>=g;}}
+      float dp=h?v.x-p.x:v.y-p.y,dq=h?q.x-v.x:q.y-v.y;bool pr=dp<dq;float f=((pr?lp:lq)<0.)!=(M-m<0.)?.5-min(dp,dq)/(dp+dq):0.;f=max(f,sub);
+      vec2 w=v;if(h)w.y+=f*pas;else w.x+=f*pas;gl_FragColor=vec4(mix(texture2D(t,w).rgb,net,.25*(1.-smoothstep(.0,.25,f))),1.);}`);
+  // agrandissement jusqu'à la définition de l'écran en suivant les contours (méthode EASU, AMD FidelityFX FSR 1, licence MIT)
+  const mE = mat({ t: { value: L2.texture }, r: { value: new THREE.Vector2() } }, /* glsl */`uniform sampler2D t;uniform vec2 r;
+    void tap(inout vec3 C,inout float W,vec2 o,vec2 d,vec2 l,float lob,float cl,vec3 c){vec2 q=vec2(dot(o,d),dot(o,vec2(-d.y,d.x)))*l;float e=min(dot(q,q),cl),b=.4*e-1.,a=lob*e-1.;b*=b;a*=a;b=1.5625*b-.5625;a*=b;C+=c*a;W+=a;}
+    void cote(inout vec2 d,inout float l,float w,float A,float B,float C,float D,float E){float m=max(abs(D-C),abs(C-B)),x=D-B;d.x+=x*w;x=clamp(abs(x)/max(m,1e-5),0.,1.);l+=x*x*w;m=max(abs(E-C),abs(C-A));x=E-A;d.y+=x*w;x=clamp(abs(x)/max(m,1e-5),0.,1.);l+=x*x*w;}
+    float Y(vec3 c){return c.r*.5+c.g+c.b*.5;}
+    void main(){ivec2 n=textureSize(t,0)-1;vec2 p=gl_FragCoord.xy*r-.5,F=floor(p);p-=F;ivec2 i=ivec2(F);
+      #define X(a,b) texelFetch(t,clamp(i+ivec2(a,b),ivec2(0),n),0).rgb
+      vec3 b=X(0,-1),c=X(1,-1),e=X(-1,0),f=X(0,0),g=X(1,0),h=X(2,0),ii=X(-1,1),j=X(0,1),k=X(1,1),l=X(2,1),nn=X(0,2),o=X(1,2);float fL=Y(f),gL=Y(g),jL=Y(j),kL=Y(k);
+      vec2 d=vec2(0.);float s=0.;cote(d,s,(1.-p.x)*(1.-p.y),Y(b),Y(e),fL,gL,jL);cote(d,s,p.x*(1.-p.y),Y(c),fL,gL,Y(h),kL);cote(d,s,(1.-p.x)*p.y,fL,Y(ii),jL,kL,Y(nn));cote(d,s,p.x*p.y,gL,jL,kL,Y(l),Y(o));
+      float q=dot(d,d);if(q<1./32768.)d=vec2(1.,0.);else d*=inversesqrt(q);s*=.5;s*=s;float et=1./max(abs(d.x),abs(d.y));vec2 z=vec2(1.+(et-1.)*s,1.-.5*s);float lob=.5-.29*s,cl=1./lob;
+      vec3 C=vec3(0.);float W=0.;tap(C,W,vec2(0.,-1.)-p,d,z,lob,cl,b);tap(C,W,vec2(1.,-1.)-p,d,z,lob,cl,c);tap(C,W,vec2(-1.,1.)-p,d,z,lob,cl,ii);tap(C,W,vec2(0.,1.)-p,d,z,lob,cl,j);tap(C,W,-p,d,z,lob,cl,f);tap(C,W,vec2(-1.,0.)-p,d,z,lob,cl,e);
+      tap(C,W,vec2(1.,1.)-p,d,z,lob,cl,k);tap(C,W,vec2(2.,1.)-p,d,z,lob,cl,l);tap(C,W,vec2(2.,0.)-p,d,z,lob,cl,h);tap(C,W,vec2(1.,0.)-p,d,z,lob,cl,g);tap(C,W,vec2(1.,2.)-p,d,z,lob,cl,o);tap(C,W,vec2(0.,2.)-p,d,z,lob,cl,nn);
+      gl_FragColor=vec4(clamp(C/W,min(min(f,g),min(j,k)),max(max(f,g),max(j,k))),1.);}`); let agrandi = false;
   const passe = (m, c) => { pl.material = m; rendu.setRenderTarget(c); rendu.render(sc, cam); };
   return {
-    taille(l, h, q) { const w = Math.max(2, l * q | 0), k = Math.max(2, h * q | 0); rendu.setSize(w, k, false); A.setSize(w, k); D1.setSize(w >> 1, k >> 1); D2.setSize(w >> 1, k >> 1); B.forEach((b, i) => b.forEach(x => x.setSize(Math.max(2, w >> (i + 2)), Math.max(2, k >> (i + 2))))); mD.uniforms.px.value.set(w, k); mC.uniforms.px.value.set(1 / w, 1 / k); },
+    taille(l, h, q, o = q) { // q : définition calculée, o : définition affichée
+      const w = Math.max(2, l * q | 0), k = Math.max(2, h * q | 0); agrandi = o > q * 1.02; const W = agrandi ? l * o | 0 : w, H = agrandi ? h * o | 0 : k; rendu.setSize(W, H, false); L1.setSize(w, k); if (agrandi) L2.setSize(w, k); mL.uniforms.px.value.set(1 / w, 1 / k); mE.uniforms.r.value.set(w / W, k / H); A.setSize(w, k); D1.setSize(w >> 1, k >> 1); D2.setSize(w >> 1, k >> 1); B.forEach((b, i) => b.forEach(x => x.setSize(Math.max(2, w >> (i + 2)), Math.max(2, k >> (i + 2))))); mD.uniforms.px.value.set(w, k); mC.uniforms.px.value.set(1 / w, 1 / k); },
     rend(scene, camera, simple) { // simple : ni rais de lumière ni occlusion (vue du sommet)
       rendu.info.autoReset = false; rendu.info.reset(); rendu.setRenderTarget(A); rendu.render(scene, camera);
       if (simple) { rendu.getClearColor(cl); const al = rendu.getClearAlpha(); rendu.setRenderTarget(D1); rendu.setClearColor(0x00ff00, 1); rendu.clear(true, false, false); rendu.setClearColor(cl, al); } else {
       iP.copy(camera.projectionMatrixInverse); iV.copy(camera.matrixWorld); mD.uniforms.pr.value.copy(camera.projectionMatrix); mD.uniforms.cp.value.copy(camera.position); if (soleil.shadow.map) { tS.value = soleil.shadow.map.depthTexture; mD.uniforms.ok.value = 1; }
       passe(mD, D1); mF.uniforms.t.value = D1.texture; mF.uniforms.d.value.set(1 / D1.width, 0); passe(mF, D2); mF.uniforms.t.value = D2.texture; mF.uniforms.d.value.set(0, 1 / D1.height); passe(mF, D1); }
       let src = A; B.forEach(b => { mR.uniforms.t.value = src.texture; mR.uniforms.px.value.set(2 / src.width, 2 / src.height); passe(mR, b[0]); mG.uniforms.t.value = b[0].texture; mG.uniforms.d.value.set(1 / b[0].width, 0); passe(mG, b[1]); mG.uniforms.t.value = b[1].texture; mG.uniforms.d.value.set(0, 1 / b[0].height); passe(mG, b[0]); src = b[0]; });
-      passe(mC, null);
+      mC.uniforms.sim.value = simple ? 1 : 0; passe(mC, L1); passe(mL, agrandi ? L2 : null); if (agrandi) passe(mE, null);
     }
   };
 }
