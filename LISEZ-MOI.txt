@@ -4,4 +4,6 @@ Mise en ligne : dépose le contenu de ce dossier sur un hébergement web, en gar
 
 Joueurs : aucun compte, aucune installation. Les réglages et les records restent dans le navigateur de chacun.
 
+Grand Challenge : le classement partagé passe par un service Google Sheets dont l'adresse est dans classement-config.js. La page admin.html permet de modifier, masquer ou supprimer un résultat ; son mot de passe n'est dans aucun fichier du jeu.
+
 Mode en ligne : un joueur crée un salon et donne le code. Les navigateurs se relient directement entre eux ; le service public gratuit de PeerJS (0.peerjs.com) sert seulement à les mettre en relation. Certains réseaux d'entreprise bloquent ce type de liaison. Pour utiliser ton propre serveur PeerJS, renseigne « static serveur » dans enligne.js.

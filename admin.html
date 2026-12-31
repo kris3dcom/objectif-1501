@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Grand Challenge, administration</title><link rel="icon" href="./assets/charte/favicon-32.png">
+<style>
+@font-face{font-family:"OGC Titre";src:url(./assets/charte/titre.woff2)}@font-face{font-family:"OGC Compteur";src:url(./assets/charte/compteur.woff2)}@font-face{font-family:"OGC Texte";src:url(./assets/charte/texte.woff2);font-weight:400 800}
+:root{--orange:#E05207;--terre:#8C2D13;--creme:#FCEFD3;--nuit:#2A120A;--craie:#FFFAF0}*{box-sizing:border-box}
+body{margin:0;background:var(--creme);color:var(--nuit);font:400 16px/1.5 "OGC Texte",Arial,sans-serif}[hidden]{display:none!important}
+header{background:var(--nuit);color:var(--creme);padding:18px max(18px,4vw);display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between}h1{font:400 38px/1 "OGC Titre",Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--orange);margin:0}header a{color:var(--creme)}
+main{padding:22px max(18px,4vw) 60px}button,input,select{font:600 15px/1.2 "OGC Texte",Arial,sans-serif;min-height:42px;border-radius:0;border:1px solid var(--nuit);background:var(--craie);color:var(--nuit);padding:0 12px}button{cursor:pointer}button:hover{background:#fff}.or{background:var(--orange);border-color:var(--orange)}.or:hover{background:#ee6a22}.grave{background:var(--terre);border-color:var(--terre);color:var(--creme)}.grave:hover{background:#a53a1c}:focus-visible{outline:3px solid var(--orange);outline-offset:2px}button[disabled]{opacity:.5;cursor:default}
+#entree{max-width:420px;margin:8vh auto;display:grid;gap:14px}#entree label{display:grid;gap:6px;font-weight:600}#dit{min-height:24px;font-weight:600;margin:0}
+.outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}.outils input{flex:1 1 220px}.outils [aria-pressed=true]{background:var(--nuit);color:var(--creme)}
+.cadre{overflow-x:auto;border:1px solid var(--nuit);background:var(--craie)}table{border-collapse:collapse;width:100%;min-width:980px}th{text-align:left;font-size:14px;padding:10px 12px;border-bottom:2px solid var(--nuit);white-space:nowrap}td{padding:8px 12px;border-top:1px solid #2A120A22;vertical-align:middle}td.t{font:400 26px/1 "OGC Compteur",Impact,sans-serif;white-space:nowrap}td.a{white-space:nowrap;text-align:right}td.a button{margin-left:6px;min-height:36px;padding:0 10px;font-size:14px}tr.cache td:not(.a){opacity:.5}tr.edit{background:#fce3c4}td input,td select{width:100%;min-width:90px;min-height:38px;padding:0 8px}.vide{padding:26px;text-align:center}.note{font-size:14px;max-width:80ch}
+</style>
+</head>
+<body>
+<header><h1>Grand Challenge</h1><a href="./">Retour au jeu</a></header>
+<main>
+<form id="entree"><label>Mot de passe d’administration<input id="mdp" type="password" autocomplete="current-password" required></label><button class="or">Ouvrir</button></form>
+<p id="dit" role="status"></p>
+<section id="liste" hidden>
+<div class="outils"><button data-c="">Tous</button><button data-c="clavier">Clavier et tactile</button><button data-c="trainer">Home trainer</button><input id="q" type="search" placeholder="Chercher un nom ou un e-mail" aria-label="Chercher un nom ou un e-mail"><button id="maj">Actualiser</button><button id="csv">Exporter (CSV)</button></div>
+<div class="cadre"><table><thead><tr><th>Rang</th><th>Nom affiché</th><th>E-mail</th><th>Temps</th><th>Catégorie</th><th>Date</th><th>Puissance</th><th>Poids</th><th></th></tr></thead><tbody id="corps"></tbody></table></div>
+<p class="note">Un résultat masqué disparaît du classement public mais reste ici. Un résultat supprimé part dans la feuille « Corbeille » du tableau ; « Effacer aussi l’e-mail » l’efface pour de bon, pour répondre à une demande de suppression. Le classement public se met à jour en une minute au plus.</p>
+</section>
+</main>
+<script type="module">
+import { SERVICE } from './classement-config.js';
+const $ = i => document.getElementById(i), adresse = window.CLASSEMENT_SERVICE || SERVICE, NOMS = { clavier: 'Clavier et tactile', trainer: 'Home trainer' };
+const chrono = t => { t = Math.round(t * 10); const s = Math.floor(t / 10); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')},${t % 10}`; }, lireChrono = v => { const m = /^\s*(\d{1,3})\s*[:.m]\s*(\d{1,2})(?:[,.](\d))?\s*$/.exec(v); return m && +m[2] < 60 ? +m[1] * 60 + +m[2] + (+m[3] || 0) / 10 : NaN; };
+let mdp = '', L = [], cat = '', edit = null, sur = null; const dire = t => { $('dit').textContent = t; };
+async function appel(o) { let r; try { r = await (await fetch(adresse, { method: 'POST', body: JSON.stringify({ ...o, motDePasse: mdp }) })).json(); } catch { throw Error('Le service ne répond pas. Vérifiez la connexion et l’adresse du service.'); } if (!r?.ok) throw Error(r?.erreur || 'Demande refusée.'); return r; }
+async function charger() { dire('Lecture…'); L = (await appel({ action: 'admin_liste' })).resultats; edit = sur = null; dire(`${L.length} résultat${L.length > 1 ? 's' : ''}.`); peindre(); }
+const el = (n, t, c) => { const e = document.createElement(n); if (t !== undefined) e.textContent = t; if (c) e.className = c; return e; }, bouton = (t, f, c) => { const b = el('button', t, c); b.type = 'button'; b.onclick = f; return b; };
+const agir = async (o, t) => { dire('Enregistrement…'); for (const b of document.querySelectorAll('td button')) b.disabled = true; try { await appel(o); await charger(); dire(t); } catch (e) { dire(e.message); for (const b of document.querySelectorAll('td button')) b.disabled = false; } };
+const visibles = () => { const q = $('q').value.trim().toLowerCase(); return L.filter(r => (!cat || r.categorie === cat) && (!q || (r.nom + ' ' + r.email).toLowerCase().includes(q))); };
+function peindre() {
+  for (const b of document.querySelectorAll('[data-c]')) b.setAttribute('aria-pressed', b.dataset.c === cat); const rang = r => r.visible ? 1 + L.filter(q => q.visible && q.categorie === r.categorie && q.temps < r.temps).length : 'masqué';
+  const T = visibles().map(r => { const l = el('tr', undefined, r.visible ? '' : 'cache'), date = new Date(r.date), jour = isNaN(date) ? r.date : date.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+    if (edit === r.id) { l.className = 'edit'; const ch = (v, a) => { const i = el('input'); i.value = v; i.setAttribute('aria-label', a); const d = el('td'); d.append(i); return [d, i]; }, [a, nom] = ch(r.nom, 'Nom affiché'), [b, mail] = ch(r.email, 'E-mail'), [c, tps] = ch(chrono(r.temps), 'Temps, minutes:secondes,dixièmes'), d = el('td'), s = el('select'); nom.maxLength = 24; for (const k in NOMS) { const o = el('option', NOMS[k]); o.value = k; s.append(o); } s.value = r.categorie; s.setAttribute('aria-label', 'Catégorie'); d.append(s);
+      const f = el('td', undefined, 'a'), ok = () => { const t = lireChrono(tps.value); if (!(t > 0)) { dire('Écrivez le temps sous la forme 12:34,5.'); tps.focus(); return; } const champs = {}; if (nom.value !== r.nom) champs.nom = nom.value; if (mail.value !== r.email) champs.email = mail.value; if (t !== r.temps) champs.temps = t; if (s.value !== r.categorie) champs.categorie = s.value; if (!Object.keys(champs).length) { edit = null; peindre(); return; } agir({ action: 'admin_modifier', id: r.id, champs }, 'Résultat modifié.'); }; l.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') ok(); if (e.key === 'Escape') { edit = null; peindre(); } }; f.append(bouton('Enregistrer', ok, 'or'), bouton('Annuler', () => { edit = null; peindre(); dire(''); })); l.append(el('td', rang(r)), a, b, c, d, el('td', jour), el('td', r.watts + ' W'), el('td', r.kg + ' kg'), f); return l; }
+    const f = el('td', undefined, 'a'); if (sur === r.id) f.append(bouton('Supprimer', () => agir({ action: 'admin_supprimer', id: r.id }, `Résultat de ${r.nom} supprimé, copie dans la Corbeille.`), 'grave'), bouton('Effacer aussi l’e-mail', () => agir({ action: 'admin_supprimer', id: r.id, definitif: true }, `Résultat de ${r.nom} effacé pour de bon.`), 'grave'), bouton('Annuler', () => { sur = null; peindre(); })); else f.append(bouton('Modifier', () => { edit = r.id; sur = null; peindre(); document.querySelector('tr.edit input')?.focus(); }), bouton(r.visible ? 'Masquer' : 'Afficher', () => agir({ action: 'admin_modifier', id: r.id, champs: { visible: !r.visible } }, r.visible ? 'Résultat masqué.' : 'Résultat affiché.')), bouton('Supprimer…', () => { sur = r.id; edit = null; peindre(); }));
+    l.append(el('td', rang(r)), el('td', r.nom), el('td', r.email), el('td', chrono(r.temps), 't'), el('td', NOMS[r.categorie]), el('td', jour), el('td', r.watts + ' W'), el('td', r.kg + ' kg'), f); return l; });
+  if (!T.length) { const l = el('tr'), d = el('td', L.length ? 'Aucun résultat ne correspond.' : 'Aucun résultat pour le moment.', 'vide'); d.colSpan = 9; l.append(d); T.push(l); } $('corps').replaceChildren(...T); }
+$('entree').onsubmit = async e => { e.preventDefault(); if (!adresse) { dire('Le service n’est pas encore relié : l’adresse manque dans classement-config.js.'); return; } mdp = $('mdp').value; try { await charger(); $('mdp').value = ''; $('entree').hidden = true; $('liste').hidden = false; } catch (x) { mdp = ''; dire(x.message); } };
+for (const b of document.querySelectorAll('[data-c]')) b.onclick = () => { cat = b.dataset.c; peindre(); }; $('q').oninput = peindre; $('maj').onclick = () => charger().catch(e => dire(e.message));
+$('csv').onclick = () => { const c = v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }, x = [['Nom', 'E-mail', 'Temps', 'Temps (s)', 'Catégorie', 'Visible', 'Date', 'Puissance (W)', 'Poids (kg)'], ...visibles().map(r => [r.nom, r.email, chrono(r.temps), String(r.temps).replace('.', ','), NOMS[r.categorie], r.visible ? 'oui' : 'non', r.date, r.watts, r.kg])].map(l => l.map(c).join(';')).join('\r\n'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + x], { type: 'text/csv' })); a.download = 'grand-challenge.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+</script>
+</body>
+</html>
